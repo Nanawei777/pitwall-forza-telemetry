@@ -21,7 +21,15 @@
 - 实时显示车速、挡位、转速、踏板、轮胎温度、胎面剩余和 G 力。可分别开关模块和滑移黄光。游戏暂停时保留最后一帧。
 - 按赛道布局和车型保存圈速，可筛选记录、查看最快圈、对比、逐圈删除和回放走线。倒带后的重新驾驶会覆盖被撤销的记录。
 - 走线以绿色实线显示油门、虚线显示滑行、红色实线显示刹车。横屏查看日志时，地图固定在左侧，右侧曲线独立滚动。两版都支持竖屏。
-- 公开版内置 73 个布局名称和 5 个现实赛道的宽度参考。缺少底图时仍可查看实跑走线。Android 支持导入个人双边标定包，及为车型设置替换图片。iPhone 支持为当前车型上传图片。
+- 公开版内置 73 个布局名称和 5 个现实赛道的宽度参考。缺少底图时仍可查看实跑走线。Android 和 iPhone 都支持为车型设置替换图片。
+
+## 游戏赛道宽度标定
+
+内置标定版包含 **纽博格林北环（Nordschleife，布局 32）**和**霍根海姆全布局（Full Circuit，布局 250）**。数据由 Nanawei777 在《极限竞速 Motorsport》中分别沿左右赛道边缘跑圈取得，用于对照游戏中的实际走线。宽度会随路段变化，是两条边界采样轨迹之间的估算距离。
+
+- [Android 2.6.4 标定版 APK](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/android-v2.6.4/Pitwall-Telemetry-Calibrated.apk)
+- [iPhone 1.0.0 标定版 Windows 转发器](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/iphone-v1.0.0/Pitwall-iPhone-Windows-Calibrated.zip)
+- [标定数据说明与原始文件](calibrations/README.md)
 
 ## 从源码构建
 
@@ -36,6 +44,8 @@
 ```
 
 Android 源码位于 `app/`。iPhone 的网页和 Windows 转发器位于 `iphone/`，共用 Android 项目的遥测解析、日志和赛道匹配逻辑。Android 本地构建会用自己生成的签名，覆盖已有安装需沿用原签名。
+
+构建标定版时，在对应命令追加 `-TrackLayouts .\calibrations\pitwall-track-layouts.pitmaps`。
 
 ## 许可
 

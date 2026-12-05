@@ -18,6 +18,10 @@
 
 转发器面向可信的本地网络。能连接转发器的设备可以访问仪表、读取圈速和管理记录。
 
+## 游戏赛道宽度标定
+
+下载 [标定版 Windows 转发器](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/iphone-v1.0.0/Pitwall-iPhone-Windows-Calibrated.zip)，解压到新目录，关闭旧转发器，再运行新目录中的 `Start-Pitwall.cmd`。在网页的「赛道」页选择纽博格林北环或霍根海姆全布局即可查看。两个转发器使用相同的默认圈速保存位置。
+
 ## 构建
 
-从项目目录运行 `./iphone/build.ps1 -Jdk <JDK17 路径>`。如果 JDK 提供 jlink，构建会裁剪运行时。也可通过 `-Runtime <Java 17 运行时路径>` 指定已有的 Windows x64 运行时。生成 `Pitwall-iPhone-Windows.zip`。
+从项目目录运行 `./iphone/build.ps1 -Jdk <JDK17 路径>`。如果 JDK 提供 jlink，构建会裁剪运行时。也可通过 `-Runtime <Java 17 运行时路径>` 指定已有的 Windows x64 运行时。生成 `Pitwall-iPhone-Windows.zip`。如需内置标定包，追加 `-TrackLayouts .\calibrations\pitwall-track-layouts.pitmaps`。

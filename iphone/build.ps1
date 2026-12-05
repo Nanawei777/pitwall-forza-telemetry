@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)] [string]$Jdk,
     [string]$Runtime,
-    [string]$Output
+    [string]$Output,
+    [string]$TrackLayouts
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,6 +36,10 @@ try {
     foreach ($name in @('track-maps', 'real-track-widths', 'pitwall-track-layouts.pitmaps')) {
         $asset = Join-Path $inputSource "assets/$name"
         if (Test-Path -LiteralPath $asset) { Copy-Item -LiteralPath $asset -Destination $assets -Recurse }
+    }
+    if ($TrackLayouts) {
+        Copy-Item -LiteralPath (Resolve-Path -LiteralPath $TrackLayouts).Path `
+            -Destination (Join-Path $assets 'pitwall-track-layouts.pitmaps') -Force
     }
     foreach ($name in @('fm8_tracks.tsv', 'fm8_cars.tsv', 'fm8_catalog_license.txt')) {
         Copy-Item -LiteralPath (Join-Path $inputSource "res/raw/$name") -Destination $assets

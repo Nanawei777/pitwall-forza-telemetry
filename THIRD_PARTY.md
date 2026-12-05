@@ -13,4 +13,4 @@
 | Android 影像默认对齐点 | [SimHub Live Map 社区坐标参考](https://github.com/vgarcia007/simhub-live-map#track-data-for-clients)，为实际报出的少量配对坐标。 |
 | Windows 转发器的 Java 运行时 | Zulu OpenJDK。逐模块许可和第三方声明位于发行 ZIP 的 `runtime/legal/`。 |
 
-车辆顶视图为生成素材，品牌和车型名用于辨识车辆。个人标定和再分发许可未明确的赛道素材独立保存在原工作区。
+车辆顶视图为生成素材，品牌和车型名用于辨识车辆。Nanawei777 提供的两份游戏内赛道宽度标定见 [标定数据说明](calibrations/README.md)。其他再分发许可未明确的赛道素材独立保存在原工作区。
