@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pitwall">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#101217">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="stylesheet" href="/pitwall.css">
+  <script src="/pitwall.js" defer></script>
+  <title>Pitwall · 极限竞速遥测</title>
+</head>
+<body>
+  <header id="top">
+    <button id="brand" class="brand" type="button" data-page="live">PITWALL</button>
+    <nav aria-label="导航">
+      <button type="button" data-page="live">仪表</button>
+      <button type="button" data-page="history">圈速</button>
+      <button type="button" data-page="tracks">赛道</button>
+      <button type="button" data-page="settings">设置</button>
+    </nav>
+    <button id="clean" type="button" title="隐藏导航" aria-label="隐藏导航">⛶</button>
+  </header>
+  <button id="restore" class="floating" type="button" hidden>显示导航</button>
+  <main>
+    <section id="live">
+      <div class="identity">
+        <div class="identity-names"><strong id="car">等待遥测</strong><span id="track">极限竞速 Motorsport</span></div>
+        <small id="connection" role="status">连接中</small>
+      </div>
+      <div id="shift" data-module="shift" aria-label="换挡指示灯"></div>
+      <div class="live-grid">
+        <article id="drive" class="panel" data-module="drive">
+          <h2>车辆仪表</h2>
+          <div class="speed"><div><b id="speed">—</b><span>km/h</span></div><strong id="gear">—</strong></div>
+          <div class="meter-label"><span>转速</span><b id="rpm">—</b></div>
+          <progress id="rpm-bar" max="1" value="0"></progress>
+          <div class="stats">
+            <div><span>功率</span><b id="power">—</b></div><div><span>扭矩</span><b id="torque">—</b></div>
+            <div><span>燃油</span><b id="fuel">—</b></div>
+          </div>
+        </article>
+        <article id="tires" class="panel" data-module="tires">
+          <h2>轮胎</h2>
+          <div id="tires-grid"><img id="car-image" alt="车辆顶视图" src="/car-top/default.png"><div id="front-arrow" aria-hidden="true">▴</div></div>
+        </article>
+        <article id="forces" class="panel" data-module="forces">
+          <h2>G 力</h2>
+          <canvas id="g-plot" aria-label="实时 G 力图"></canvas>
+          <div class="g-value"><b id="total-g">—</b><span>总 G 值</span></div>
+        </article>
+        <article id="pedals" class="panel" data-module="pedals">
+          <h2>踏板</h2>
+          <div class="meter-label"><span>油门</span><b id="throttle">—</b></div><progress id="throttle-bar" max="100"></progress>
+          <div class="meter-label"><span>刹车</span><b id="brake">—</b></div><progress id="brake-bar" max="100"></progress>
+        </article>
+        <article id="timing" class="panel" data-module="timing">
+          <h2>实时圈速</h2>
+          <div class="stats times">
+            <div><span id="lap-number">当前圈</span><b id="timer">—</b></div>
+            <div><span>上一圈</span><b id="previous">—</b></div>
+            <div><span>最快圈</span><b id="best">—</b></div>
+          </div>
+        </article>
+        <article id="live-track" class="panel" data-module="map">
+          <h2>赛道地图</h2>
+          <canvas id="live-map" aria-label="当前赛道地图"></canvas>
+          <small id="live-map-label">等待赛道</small>
+        </article>
+      </div>
+    </section>
+    <section id="history" hidden>
+      <div class="section-head"><h1>圈速记录</h1><button type="button" id="refresh">刷新</button></div>
+      <div class="filters">
+        <label>赛道 <select id="track-filter"><option value="">全部</option></select></label>
+        <label>车辆 <select id="car-filter"><option value="">全部</option></select></label>
+        <label class="check"><input type="checkbox" id="best-filter"> 最快圈</label>
+      </div>
+      <div class="actions">
+        <button id="select-shown" type="button">选择显示的圈</button>
+        <button id="delete-laps" type="button" disabled>删除选中</button>
+        <button id="keep-best" type="button">仅保留各组最快圈</button>
+      </div>
+      <div id="lap-list"></div>
+    </section>
+    <section id="review" hidden>
+      <div class="review-map" id="review-map-card">
+        <canvas id="lap-map" aria-label="赛道路面与行驶轨迹"></canvas>
+        <div class="map-top"><button type="button" data-page="history">‹ 圈速</button><button type="button" data-expand="lap-map">⛶</button></div>
+        <div class="map-bottom">
+          <div class="map-info"><small id="map-source"></small><button id="reset-map" type="button">复位</button></div>
+          <div id="playback" class="playback">
+            <button id="play" type="button" aria-label="播放">▶</button>
+            <input id="seek" aria-label="播放进度" type="range" min="0" max="1000" value="0">
+            <output id="play-time"></output>
+            <select id="rate" aria-label="播放速度"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="review-scroll">
+        <div class="section-head"><div><h1 id="review-time">—</h1><div id="review-title"></div></div></div>
+        <div id="review-status"></div>
+        <div class="review-controls">
+          <label>对比圈 <select id="compare"><option value="">无</option></select></label>
+          <button id="reference" type="button" hidden>查看赛道参考</button>
+        </div>
+        <div class="legend" id="map-legend"><span class="line gas">油门</span><span class="line coast">滑行</span><span class="line brake">刹车</span><span class="line comparison" hidden>对比圈</span></div>
+        <div id="charts"></div>
+      </div>
+    </section>
+    <section id="tracks" hidden>
+      <div class="section-head"><h1>赛道地图</h1></div>
+      <label>布局 <select id="track-picker"></select></label>
+      <article class="panel gallery">
+        <h2 id="gallery-title"></h2>
+        <canvas id="gallery-map" aria-label="赛道布局"></canvas>
+        <div class="map-info"><small id="gallery-source"></small><button id="reset-gallery" type="button">复位</button></div>
+      </article>
+    </section>
+    <section id="settings" hidden>
+      <div class="section-head"><h1>设置</h1></div>
+      <div class="settings-grid">
+        <article class="panel"><h2>显示</h2>
+          <label class="setting">配色 <select id="theme"><option value="night">午夜黑</option><option value="light">目光白</option><option value="blue">深海蓝</option><option value="green">赛道绿</option><option value="red">竞速红</option></select></label>
+          <label class="setting">无边框模式 <input type="checkbox" id="borderless"></label>
+          <label class="setting">滑移时屏幕边缘闪黄光 <input type="checkbox" id="slip-alert"></label>
+          <div id="modules"></div>
+        </article>
+        <article class="panel"><h2>遥测</h2>
+          <label class="setting">演示数据 <input type="checkbox" id="demo"></label>
+          <label class="setting">保存圈速 <input type="checkbox" id="record"></label>
+          <label class="setting">保存详细驾驶数据 <input type="checkbox" id="log"></label>
+          <label class="setting photo-label"><span id="photo-label">上传当前车型顶视图</span><input id="photo" type="file" accept="image/*" disabled></label>
+          <button id="reset-photo" type="button" disabled>恢复此车默认图片</button>
+          <p class="muted">极限竞速 Data Out 请选择 Dash（车辆仪表板）。Windows 转发器窗口显示接收 IP 和 UDP 端口。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  <div id="expanded" hidden>
+    <div class="expanded-top"><strong id="expanded-title"></strong><button id="collapse" type="button">关闭</button></div>
+    <div id="expanded-content"></div>
+  </div>
+  <div id="slip-frame" aria-hidden="true"></div>
+  <output id="notice" role="status" hidden></output>
+</body>
+</html>

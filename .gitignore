@@ -1,0 +1,12 @@
+/.signing/
+/*.apk
+/*.apk.idsig
+/*.zip
+/*.bundle
+/app/src/main/assets/pitwall-track-layouts.pitmaps
+/app/src/main/assets/track-maps/*.bin
+*.lap
+*.db
+*.p12
+*.jks
+.env
