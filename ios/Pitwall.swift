@@ -119,7 +119,9 @@ final class Cockpit: UIViewController, WKUIDelegate, WKNavigationDelegate {
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        web.frame = view.bounds
+        // Keep the complete web viewport inside UIKit's safe area, even when
+        // WKWebView reports zero env(safe-area-inset-*) for bundled files.
+        web.frame = view.safeAreaLayoutGuide.layoutFrame
         if ready { web.evaluateJavaScript("window.fitSafe && fitSafe()") }
     }
     func activate(_ on: Bool) {

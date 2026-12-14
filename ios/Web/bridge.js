@@ -136,6 +136,7 @@ function media(kind,id){
 let safe;
 window.fitSafe=()=>{
  if(!safe)return;
+ if(native){insets(0,0,0,0);return}
  const style=getComputedStyle(safe);
  insets(...['Left','Top','Right','Bottom'].map(k=>parseFloat(style['padding'+k])||0))
 };
