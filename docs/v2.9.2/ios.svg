@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="64" viewBox="0 0 218 64" role="img" aria-label="iOS 未签名 IPA">
+  <rect x="0.6" y="0.6" width="216.8" height="62.8" rx="13" fill="#101924" stroke="#415164" stroke-width="1.2"/>
+  <g fill="#68D6FF">
+    <rect x="10" y="10" width="44" height="44" rx="9"/>
+    <path d="M181 15h5l-5 12h-5zM190 15h5l-5 12h-5zM199 15h5l-5 12h-5z"/>
+  </g>
+  <path d="M32 20v17m-7-7 7 7 7-7m-17 8v5h20v-5" fill="none" stroke="#101924" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Arial,Helvetica,sans-serif" font-weight="700">
+    <text x="68" y="30" font-size="21" fill="#F5F8FC">iOS</text>
+    <text x="69" y="47" font-size="10.5" letter-spacing="1" fill="#68D6FF">IPA  /  UNSIGNED</text>
+  </g>
+</svg>

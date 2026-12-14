@@ -1,61 +1,75 @@
-# Pitwall 赛道遥测
+<h1 align="center">Pitwall 赛道遥测</h1>
+<p align="center"><strong>v2.9.2</strong>　·　极限竞速 Motorsport　/　地平线 5　/　地平线 6</p>
 
-面向《极限竞速 Motorsport》（2023，俗称《极限竞速 8》）的开源遥测仪表。支持 PC 和 Xbox 版游戏发出的 Data Out。此项目由玩家维护，与 Microsoft、Turn 10 和相关车辆厂商没有隶属关系。
+<p align="center">
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.2/Pitwall-Android-2.9.2.apk"><img src="docs/v2.9.2/android.svg" width="218" alt="下载安卓 APK"></a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.2/Pitwall-iOS-2.9.2-unsigned.ipa"><img src="docs/v2.9.2/ios.svg" width="218" alt="下载iOS 未签名 IPA"></a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.2/Pitwall-Safari-2.9.2-Windows-x64.zip"><img src="docs/v2.9.2/safari.svg" width="218" alt="下载Safari 转发器 Windows ZIP"></a>
+</p>
 
-## 当前源码 · 2.9.2
+<p align="center">
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/v2.9.2">更新日志</a>　·　<a href="#connect">连接教程</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.2/SHA256SUMS.txt">SHA-256 校验</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/archive/refs/tags/v2.9.2.zip">源码 ZIP</a>
+</p>
 
-- [iPhone / iPad 直接接收版及 Safari 连接说明](ios/README.md) · Swift、WKWebView、Network.framework。原生版需 Xcode 签名安装。
-- [Android 8.0 及以上](PitwallAndroid/README.md) · 原包名保留。已有安装请使用同一密钥签名的升级包。
-- **设置 → 游戏连接 → 更换游戏** 支持 Motorsport 2023、地平线 5 和地平线 6。共用自定义仪表。地平线接收 324 字节，未提供的布局编号和胎耗会标为不支持。自动保存有可用计时的完成圈和可用轨迹。地平线 6 推荐接收与发送均使用 5301。
-- 公开源码保留 73 个布局名称和 4 张车型专图。其余车辆可导入专图，没有可靠底图时显示实跑走线。公开版不含个人签名、驾驶记录及未获再分发许可的图包。
+把手机固定在方向盘旁，实时查看车速、挡位、转速、轮胎和踏板。跑完后，点选地图或曲线即可回到对应位置，查看当时的制动、转向和给油。
 
-以下为历史版本说明，旧版下载不含上述功能。
-
-## 历史下载与连接
-
-| 版本 | 发布文件 | 连接方式 |
+| 设备 | 直接下载 | 安装方式 |
 | --- | --- | --- |
-| Android 2.6.4 | [下载 APK](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/android-v2.6.4) | Android 8.0 及以上。应用直接接收游戏的 UDP 遥测。 |
-| iPhone 1.0.0 | [下载 Windows 转发器](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/iphone-v1.0.0) | Windows x64 转发器接收 UDP。iPhone 通过 Safari 查看，可添加到主屏幕。 |
+| 安卓手机、平板 | [Android APK](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.2/Pitwall-Android-2.9.2.apk) | Android 8.0 起。保留原包名与签名，旧版用户可覆盖升级。 |
+| iPhone、iPad | [iOS 未签名 IPA](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.2/Pitwall-iOS-2.9.2-unsigned.ipa) | iOS 16 起。**需要 Apple 签名，不能直接点开安装**。可使用 [Xcode 工程](ios/README.md) 签名运行。 |
+| iPhone、iPad 的 Safari | [Windows x64 转发器 ZIP](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.2/Pitwall-Safari-2.9.2-Windows-x64.zip) | 无需安装 IPA。电脑运行转发器，手机在 Safari 打开局域网地址。已内置 Java 运行时。 |
 
-手机与运行游戏的设备接入同一局域网。在游戏中启用 **Data Out**，选择 **Dash / Car Dash（车辆仪表板）**，端口默认 **5300**。
+## 运行截图
 
-- **Android**。安装 APK，打开「设置 → 游戏连接」，将游戏目标 IP 填为页面显示的手机 IPv4 地址。圈速保存在手机上。
-- **iPhone**。在 Windows 电脑解压 ZIP，打开 `Start-Pitwall.cmd`。游戏目标 IP 填转发器电脑的 IPv4 地址。iPhone 用 Safari 打开转发器窗口显示的网址。使用期间保留转发器窗口，圈速保存在电脑上。详见 [iPhone 使用和构建说明](iphone/README.md)。
+| 选择游戏 · 安卓 | 实时仪表 · iPhone | 走线复盘 · 安卓 |
+| :---: | :---: | :---: |
+| ![安卓的三款游戏选择菜单](docs/v2.9.2/android-games.png) | ![iPhone 上的地平线 6 仪表和转向输入](docs/v2.9.2/ios-horizon.png) | ![安卓上的采样走线和车速曲线](docs/v2.9.2/android-review.png) |
 
-[Forza Data Out 格式](https://support.forza.net/hc/en-us/articles/21742934024211-Forza-Motorsport-Data-Out-Documentation)
+截图来自 Android 16 和 iPhone 16 Pro 模拟器，使用合成遥测数据。Safari 版另在 Windows WebKit 测试。尚未用实体手机与 PC 或 Xbox 游戏联调。[查看 iOS 构建记录](https://github.com/Nanawei777/pitwall-forza-telemetry/actions/runs/49254151125)
 
-## 功能
+<a id="connect"></a>
 
-- 实时显示车速、挡位、转速、踏板、轮胎温度、胎面剩余和 G 力。可分别开关模块和滑移黄光。游戏暂停时保留最后一帧。
-- 按赛道布局和车型保存圈速，可筛选记录、查看最快圈、对比、逐圈删除和回放走线。倒带后的重新驾驶会覆盖被撤销的记录。
-- 走线以绿色实线显示油门、虚线显示滑行、红色实线显示刹车。横屏查看日志时，地图固定在左侧，右侧曲线独立滚动。两版都支持竖屏。
-- 公开版内置 73 个布局名称和 5 个现实赛道的宽度参考。缺少底图时仍可查看实跑走线。Android 和 iPhone 都支持为车型设置替换图片。
+## 连接教程
 
-## 游戏赛道宽度标定
+1. **接入同一局域网。** 手机和运行游戏的 PC 或 Xbox 连接同一路由器。原生应用需要允许访问局域网，并保持在前台。
+2. **选择游戏。** 在「设置 → 游戏连接 → 更换游戏」选择当前作品。地平线两代的数据包长度相同，请手动选择。切换前请先跑完当前圈，已经保存的记录会保留。
+3. **填写接收地址。** 进入游戏的 HUD 与游戏玩法设置，打开 Data Out。使用安卓或 iOS 原生版时，填应用设置页显示的手机 IPv4。使用 Safari 时，填转发器电脑的 IPv4。游戏与接收端使用相同的 UDP 端口。
+4. **开始驾驶。** 看到「实时接收」后即可使用。暂停或断流时保留上一帧。暂时没有连接游戏时，可点「试用演示」，演示圈不会写入正式记录。
 
-内置标定版包含 **纽博格林北环（Nordschleife，布局 32）**和**霍根海姆全布局（Full Circuit，布局 250）**。数据由 Nanawei777 在《极限竞速 Motorsport》中分别沿左右赛道边缘跑圈取得，用于对照游戏中的实际走线。宽度会随路段变化，是两条边界采样轨迹之间的估算距离。
+| 游戏 | 游戏内设置 | 建议 UDP 端口 |
+| --- | --- | --- |
+| [Motorsport（2023）](https://support.forza.net/hc/en-us/articles/21742934024211-Forza-Motorsport-Data-Out-Documentation) | Dash / Car Dash，331 或旧版 311 字节 | 5300 |
+| [地平线 5](https://github.com/bebulli/fh5-telemetry#packet-format) | Data Out，324 字节 | 5300 |
+| [地平线 6](https://support.forza.net/hc/en-us/articles/51744149102611-Forza-Horizon-6-Data-Out-Documentation) | Data Out，324 字节。按官方建议避开 5200–5300 | **5301** |
 
-- [Android 2.6.4 标定版 APK](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/android-v2.6.4/Pitwall-Telemetry-Calibrated.apk)
-- [iPhone 1.0.0 标定版 Windows 转发器](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/iphone-v1.0.0/Pitwall-iPhone-Windows-Calibrated.zip)
-- [标定数据说明与原始文件](calibrations/README.md)
+### Safari 版如何启动
 
-## 从源码构建
+在 Windows x64 电脑上完整解压 ZIP。双击 `Start-Pitwall.cmd` 使用 UDP 5300，地平线 6 可双击 `Start-FH6.cmd` 使用 5301。脚本只切换端口，仍需在页面里选游戏。
 
-使用 Windows、PowerShell 和 JDK 17。Android 另需 Android SDK Platform 36 与 Build Tools 36.0.0。
+在手机 Safari 输入窗口中显示的**完整局域网网址**，保留末尾的随机路径。手机不要填 127.0.0.1。保持电脑窗口开启，每次重启使用新网址。只在可信的局域网使用，勿把 HTTP 8787 暴露到公网。数据保存在浏览器中，清除网站数据或更换电脑 IP 会影响读取。
 
-```powershell
-.\build.ps1 -Jdk 'C:\path\to\jdk-17' `
-    -PlatformJar 'C:\path\to\sdk\platforms\android-36\android.jar' `
-    -BuildTools 'C:\path\to\sdk\build-tools\36.0.0' -Verify
+## v2.9.2 更新
 
-.\iphone\build.ps1 -Jdk 'C:\path\to\jdk-17'
-```
+- 增加地平线 5、6 和 iOS 原生接收。三款游戏共用仪表方案，地平线按所选游戏区分车辆和记录。
+- 修复换挡时短暂显示 11 的问题。过渡码显示 N，倒挡显示 R，10 挡正常显示。
+- 在「设置 → 仪表外观 → 编辑仪表」组合 28 种仪表，每种有三种样式。可选拟真表盘、超大挡位和旋转方向盘。转向读数为输入比例。
+- 应用、方案和单个模块都可以搭配主色与强调色。支持整页自定义背景、碳纤维、缎面陶瓷和烟晶等材质。点按模块只选中或编辑，移除需要单独确认。
+- 从复盘返回时保留列表位置。旧版圈速和驾驶日志可继续读取。iPhone 界面避开灵动岛和底部手势条。
 
-Android 源码位于 `app/`。iPhone 的网页和 Windows 转发器位于 `iphone/`，共用 Android 项目的遥测解析、日志和赛道匹配逻辑。Android 本地构建会用自己生成的签名，覆盖已有安装需沿用原签名。
+### 计时与赛道资料
 
-构建标定版时，在对应命令追加 `-TrackLayouts .\calibrations\pitwall-track-layouts.pitmaps`。
+Motorsport 可按赛道布局与车型查看最快圈、对比两圈和回放走线。实线表示给油，虚线表示滑行，红色实线表示制动。估算圈不参与最快圈排名。
 
-## 许可
+地平线只保存有计时依据的完成圈和可用轨迹。自由漫游不生成虚假圈速。游戏不提供胎耗与布局编号，因此不支持按布局排名、自动底图匹配和同布局双圈对比。
 
-项目原创源码和文档采用 [MIT 许可证](LICENSE)。第三方资料按各自许可证使用，见 [素材出处与许可](THIRD_PARTY.md)。
+公开版含 73 个布局名称和 4 张车型专图。可自行导入车图，缺少可靠底图时查看实跑走线。包含 Nanawei777 沿赛道两侧实跑的纽博格林北环（布局 32）与霍根海姆全布局（布局 250）标定。[标定来源和适用范围](calibrations/README.md)
+
+## 开发与历史版本
+
+- [Android 构建与组件开发](PitwallAndroid/README.md) · [安卓使用指南](PitwallAndroid/中文使用指南.md)
+- [iOS 原生项目、Safari 及本地测试](ios/README.md) · [发布说明](docs/release-v2.9.2.md)
+- [Android 2.6.4](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/android-v2.6.4) · [iPhone 1.0.0](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/iphone-v1.0.0) · [全部版本](https://github.com/Nanawei777/pitwall-forza-telemetry/releases)
+
+当前工程在 `PitwallAndroid/` 和 `ios/`。根目录的 `app/`、`iphone/` 与旧构建脚本保留供历史版本使用。公开源码不含签名私钥、驾驶记录和私人图包。
+
+本项目由玩家维护，与 Microsoft、Turn 10 及车辆厂商无隶属关系。原创代码与文档使用 [MIT 许可证](LICENSE)。第三方资料见 [素材出处与许可](PitwallAndroid/THIRD_PARTY.md)。
