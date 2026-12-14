@@ -1,25 +1,37 @@
 <h1 align="center">Pitwall 赛道遥测</h1>
-<p align="center"><strong>v2.9.3</strong>　·　极限竞速 Motorsport　/　地平线 5　/　地平线 6</p>
+<p align="center"><strong>v2.9.4</strong>　·　极限竞速 Motorsport　/　地平线 5　/　地平线 6</p>
 
 <p align="center">
-  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.3/Pitwall-Android-2.9.3.apk"><img src="docs/v2.9.2/android.svg" width="218" alt="下载安卓 APK"></a>
-  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.3/Pitwall-iOS-2.9.3-unsigned.ipa"><img src="docs/v2.9.2/ios.svg" width="218" alt="下载iOS 未签名 IPA"></a>
-  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.3/Pitwall-Safari-2.9.3-Windows-x64.zip"><img src="docs/v2.9.2/safari.svg" width="218" alt="下载Safari 转发器 Windows ZIP"></a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.4/Pitwall-Android-2.9.4.apk"><img src="docs/v2.9.2/android.svg" width="218" alt="下载安卓 APK"></a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.4/Pitwall-iOS-2.9.4-unsigned.ipa"><img src="docs/v2.9.2/ios.svg" width="218" alt="下载iOS 未签名 IPA"></a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.4/Pitwall-Safari-2.9.4-Windows-x64.zip"><img src="docs/v2.9.2/safari.svg" width="218" alt="下载Safari 转发器 Windows ZIP"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/v2.9.3">更新日志</a>　·　<a href="#connect">连接教程</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.3/SHA256SUMS.txt">SHA-256 校验</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/archive/refs/tags/v2.9.3.zip">源码 ZIP</a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/v2.9.4">更新日志</a>　·　<a href="#connect">连接教程</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.4/SHA256SUMS.txt">SHA-256 校验</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/archive/refs/tags/v2.9.4.zip">源码 ZIP</a>
 </p>
 
 把手机固定在方向盘旁，实时查看车速、挡位、转速、轮胎和踏板。跑完后，点选地图或曲线即可回到对应位置，查看当时的制动、转向和给油。
 
 | 设备 | 直接下载 | 安装方式 |
 | --- | --- | --- |
-| 安卓手机、平板 | [Android APK](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.3/Pitwall-Android-2.9.3.apk) | Android 8.0 起。保留原包名与签名，旧版用户可覆盖升级。 |
-| iPhone、iPad | [iOS 未签名 IPA](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.3/Pitwall-iOS-2.9.3-unsigned.ipa) | iOS 16 起。**需要 Apple 签名，不能直接点开安装**。可使用 [Xcode 工程](ios/README.md) 签名运行。 |
-| iPhone、iPad 的 Safari | [Windows x64 转发器 ZIP](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.3/Pitwall-Safari-2.9.3-Windows-x64.zip) | 无需安装 IPA。电脑运行转发器，手机在 Safari 打开局域网地址。已内置 Java 运行时。 |
+| 安卓手机、平板 | [Android APK](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.4/Pitwall-Android-2.9.4.apk) | Android 8.0 起。保留原包名与签名，旧版用户可覆盖升级。 |
+| iPhone、iPad | [iOS 未签名 IPA](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.4/Pitwall-iOS-2.9.4-unsigned.ipa) | iOS 16 起。**需要 Apple 签名，不能直接点开安装**。可使用 [Xcode 工程](ios/README.md) 签名运行。 |
+| iPhone、iPad 的 Safari | [Windows x64 转发器 ZIP](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.4/Pitwall-Safari-2.9.4-Windows-x64.zip) | 无需安装 IPA。电脑运行转发器，手机在 Safari 打开局域网地址。已内置 Java 运行时。 |
 
-## v2.9.3 · 按游戏查看圈速
+## v2.9.4 · 双指缩放复盘曲线，恢复默认车图
+
+**复盘长赛道**　打开带驾驶日志的圈速，在车速、踏板或转向曲线上双指张合。所有曲线会显示同一段赛道。放大后左右拖动查看相邻弯道，轻点曲线定位到地图。上下滑动仍可浏览其他读数。点右上角的「倍数 · 全圈」恢复完整视图，点「放大」可单独查看一项。
+
+**恢复默认车图**　在实时仪表的「轮胎状态」右上角点「车图 ›」，选择「恢复默认车图」，核对车型后点「确认恢复」。也可从「设置 → 仪表外观 → 恢复默认车图」进入。只清除该车型在应用里保存的图片，保留相册原图和其他车型的设置。缺少专属车图时显示通用图。
+
+| 安卓 · 同一弯道的三组曲线 | 21 公里测试圈 · 放大 56 倍 | 安卓 · 恢复车图 |
+| :---: | :---: | :---: |
+| ![车速踏板转向联动](docs/v2.9.4/chart-zoom.png) | ![双指缩放至约 380 米](docs/v2.9.4/long-track.png) | ![恢复当前车辆的车图](docs/v2.9.4/restore-car.png) |
+
+左右两图来自 Android 16 模拟器，中图来自浏览器触控测试。均使用模拟数据。[本次更新与验证范围](docs/release-v2.9.4.md)
+
+## 按游戏查看圈速
 
 在 **圈速记录** 标题下点选 **全部游戏 / Motorsport / 地平线 5 / 地平线 6**。每次启动默认显示当前接收游戏的记录。查看另一款游戏的历史圈速不会切换接收源，也不会中断采样。演示数据独立显示。
 
@@ -31,7 +43,7 @@
 | :---: | :---: | :---: |
 | ![安卓圈速记录顶部的四个游戏选项](docs/v2.9.3/lap-games.png) | ![iPhone 上的地平线 6 仪表和转向输入](docs/v2.9.2/ios-horizon.png) | ![安卓上的采样走线和车速曲线](docs/v2.9.2/android-review.png) |
 
-圈速筛选截图来自 Android 16 模拟器的 2.9.3，实时仪表与走线图来自 2.9.2 的 iPhone 16 Pro 和 Android 16 模拟器。截图使用合成数据。本次 iOS 界面和 Safari 版在 Windows WebKit 测试。尚未用实体手机与 PC 或 Xbox 游戏联调。[查看 iOS 自动检查状态](https://github.com/Nanawei777/pitwall-forza-telemetry/actions/runs/49258891447)
+圈速筛选截图来自 Android 16 模拟器的 2.9.3，实时仪表与走线图来自 2.9.2 的 iPhone 16 Pro 和 Android 16 模拟器。截图使用合成数据。本次 iOS 界面和 Safari 版在 Windows WebKit 测试。尚未用实体手机与 PC 或 Xbox 游戏联调。[查看 iOS 自动检查状态](https://github.com/Nanawei777/pitwall-forza-telemetry/actions/runs/49314836945)
 
 <a id="connect"></a>
 
@@ -73,7 +85,7 @@ Motorsport 可按赛道布局与车型查看最快圈、对比两圈和回放走
 ## 开发与历史版本
 
 - [Android 构建与组件开发](PitwallAndroid/README.md) · [安卓使用指南](PitwallAndroid/中文使用指南.md)
-- [iOS 原生项目、Safari 及本地测试](ios/README.md) · [发布说明](docs/release-v2.9.3.md)
+- [iOS 原生项目、Safari 及本地测试](ios/README.md) · [发布说明](docs/release-v2.9.4.md)
 - [v2.9.2 下载](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/v2.9.2) · [Android 2.6.4](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/android-v2.6.4) · [iPhone 1.0.0](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/iphone-v1.0.0) · [全部版本](https://github.com/Nanawei777/pitwall-forza-telemetry/releases)
 
 当前工程在 `PitwallAndroid/` 和 `ios/`。根目录的 `app/`、`iphone/` 与旧构建脚本保留供历史版本使用。公开源码不含签名私钥、驾驶记录和私人图包。
