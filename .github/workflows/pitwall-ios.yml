@@ -1,0 +1,64 @@
+name: Pitwall iOS
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/pitwall-ios.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Dashboard and telemetry checks
+        run: |
+          node ios/Tests/protocol.cjs
+          node PitwallAndroid/checks/ui-check.cjs
+      - name: Compile for iPhone and Simulator
+        working-directory: ios
+        run: |
+          set -eu
+          xcodebuild -project Pitwall.xcodeproj -scheme Pitwall -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Pitwall.app Payload/
+          ditto -c -k --keepParent Payload Pitwall-2.9.2-unsigned.ipa
+          xcodebuild -project Pitwall.xcodeproj -scheme Pitwall -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pitwall-iOS-needs-signing
+          path: ios/Pitwall-2.9.2-unsigned.ipa
+          if-no-files-found: error
+      - name: Launch simulator and send a Dash sample
+        run: |
+          set -eu
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for items in json.load(sys.stdin)["devices"].values() for d in items if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" ios/build/Build/Products/Debug-iphonesimulator/Pitwall.app
+          xcrun simctl launch "$UDID" io.pitwall.fmtelemetry
+          sleep 6
+          xcrun simctl io "$UDID" screenshot waiting.png
+          python3 - <<'PY'
+          import socket,struct,time
+          s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+          b=bytearray(331)
+          struct.pack_into('<if',b,0,1,0)
+          for i,v in [(8,8500),(16,6190),(244,51.0),(292,48.0),(296,145.0)]:struct.pack_into('<f',b,i,v)
+          struct.pack_into('<i',b,212,3781)
+          b[307]=4
+          for n in range(90):
+              struct.pack_into('<i',b,4,n*50)
+              s.sendto(b,('127.0.0.1',5300))
+              time.sleep(.05)
+          PY
+          xcrun simctl io "$UDID" screenshot dashboard.png
+          xcrun simctl spawn "$UDID" launchctl list | grep io.pitwall.fmtelemetry
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pitwall-simulator
+          path: '*.png'
+
