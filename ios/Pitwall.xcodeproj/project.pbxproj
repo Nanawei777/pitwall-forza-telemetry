@@ -1,0 +1,22 @@
+// !$*UTF8*$!
+{archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+000000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600;}; buildConfigurationList = 000000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base, "zh-Hans",); mainGroup = 000000000000000000000003; productRefGroup = 000000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000005,);};
+000000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000006,000000000000000000000007,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000008,000000000000000000000009,000000000000000000000010,000000000000000000000004,); sourceTree = "<group>";};
+000000000000000000000004 = {isa = PBXGroup; children = (000000000000000000000011,); name = Products; sourceTree = "<group>";};
+000000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000012; buildPhases = (000000000000000000000013,000000000000000000000014,000000000000000000000015,); buildRules = (); dependencies = (); name = Pitwall; productName = Pitwall; productReference = 000000000000000000000011; productType = "com.apple.product-type.application";};
+000000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pitwall.swift; sourceTree = "<group>";};
+000000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>";};
+000000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";};
+000000000000000000000011 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pitwall.app; sourceTree = BUILT_PRODUCTS_DIR;};
+000000000000000000000012 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000016,000000000000000000000017,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+000000000000000000000013 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000018,); runOnlyForDeploymentPostprocessing = 0;};
+000000000000000000000014 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+000000000000000000000015 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000019,); runOnlyForDeploymentPostprocessing = 0;};
+000000000000000000000018 = {isa = PBXBuildFile; fileRef = 000000000000000000000008;};
+000000000000000000000019 = {isa = PBXBuildFile; fileRef = 000000000000000000000009;};
+000000000000000000000006 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 16.0; CLANG_ENABLE_MODULES = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone";};};
+000000000000000000000016 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {INFOPLIST_FILE = Info.plist; PRODUCT_BUNDLE_IDENTIFIER = io.pitwall.fmtelemetry; PRODUCT_NAME = Pitwall; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; CODE_SIGN_STYLE = Automatic; SUPPORTS_MACCATALYST = NO;};};
+000000000000000000000007 = {isa = XCBuildConfiguration; name = Release; buildSettings = {SDKROOT = iphoneos; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 16.0; CLANG_ENABLE_MODULES = YES; SWIFT_OPTIMIZATION_LEVEL = "-O";};};
+000000000000000000000017 = {isa = XCBuildConfiguration; name = Release; buildSettings = {INFOPLIST_FILE = Info.plist; PRODUCT_BUNDLE_IDENTIFIER = io.pitwall.fmtelemetry; PRODUCT_NAME = Pitwall; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; CODE_SIGN_STYLE = Automatic; SUPPORTS_MACCATALYST = NO;};};
+};rootObject = 000000000000000000000001;}

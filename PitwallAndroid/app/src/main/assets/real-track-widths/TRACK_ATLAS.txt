@@ -1,0 +1,23 @@
+Track Atlas road-width references
+
+Geometry © OpenStreetMap contributors, Open Database License (ODbL) 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Source: Track Atlas, https://pages.tobi.lutke.com/track-atlas/
+Pinned data tree: https://github.com/tobi/track-atlas/tree/8c12ac414ea74ffe4a3ef74b294a2eafab7ee60d/tracks
+Upstream attribution: https://github.com/tobi/track-atlas/blob/8c12ac414ea74ffe4a3ef74b294a2eafab7ee60d/ATTRIBUTION.md
+
+Each input is under tracks/<track>/raw/layers/<layout>.surface.geojson.
+The left edge, right edge and midline were projected to local metres.
+The application uses edge offsets on midline normals resampled about every four metres.
+Both edges are visible in part of the source imagery. Continuity in the remaining
+sections comes from the upstream reconstruction. These are real-world references.
+
+ID   Track/layout                          Imagery                              Both sides visible
+16   road-atlanta/gp                       USDA NAIP (2023)                     61.4%
+40   sebring/imsa                          USDA NAIP (2023)                     44.5%
+100  circuit-de-la-sarthe/24h               IGN BD ORTHO (2022), Etalab 2.0       70.2%
+232  indianapolis/gp                       Indiana statewide ortho (2025), CC0 75.0%
+840  daytona/gp                            Florida DOR via FDOT/FDEP (2021)     85.6%
+990  virginia-international-raceway/gp      USDA NAIP (2023)                     79.6%

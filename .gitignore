@@ -10,3 +10,12 @@
 *.p12
 *.jks
 .env
+/PitwallAndroid/.signing/
+/PitwallAndroid/*.apk*
+/ios/build/
+**/xcuserdata/
+*.xcuserstate
+.DS_Store
+__pycache__/
+*.mobileprovision
+*.ipa

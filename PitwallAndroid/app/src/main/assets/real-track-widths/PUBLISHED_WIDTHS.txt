@@ -1,0 +1,29 @@
+公开宽度与等宽路线示意
+
+FIA《List of FIA Licensed Circuits》，2026-11-04。按布局名称和距离对应 Reference Width。
+https://www.fia.com/sites/default/files/circuits_fia20261104.pdf
+
+  3  Road America Full           6514 m  12 m
+ 22  Silverstone National        2640 m  12 m
+ 34  Nürburgring Sprint           3629 m  10 m
+ 35  Mugello Full                5245 m   9.6 m
+ 38  Suzuka East                 2243 m  10 m
+510  Yas Marina Full             5281 m  12 m（当前布局）
+861  Brands Hatch Indy           1944 m   9 m
+1450 Mid-Ohio Sports Car Circuit 3630 m  12 m
+
+31 Nürburgring Full（北环＋GP，25.378 km）。Porsche Track Experience 对约 25.4 km 的组合布局给出 10–25 m，示意采用 10 m。
+https://experience.porsche.com/de/Track/Track-experience/Track-event-dates/porsche-track-experience-master-nuerburgring-nordschleife-gps?eventDateId=22508
+https://forza.net/news/forza-motorsport-update-5
+
+231 Indianapolis Oval。INDYCAR 公布直道 50 英尺，弯道 60 英尺。等宽示意采用直道宽度。
+https://www.indycar.com/news/2023/05/05-19-setup-indy
+
+873 Watkins Glen Short。赛车场公布 2.45 英里布局及宽度 36–48 英尺，平均 38 英尺。等宽示意采用平均值。
+https://www.theglen.com/news/accordions/the-glen-a-z-guide-b/
+
+1452 Mid-Ohio Short。赛道方 2026 媒体指南列出 1.75 英里短布局，以及场地赛道最小宽度 40 英尺。示意采用公布的最小宽度。
+https://midohio.com/media/attachments/2026/05/06/2026-m-o-media-guide-1.pdf#page=17
+
+道路示意沿应用已有路线绘制，以公布圈长确定示意比例。灰色边线用于预览；
+圈速日志中的走线对齐、沿程宽度读数和用户标定使用原有数据。
