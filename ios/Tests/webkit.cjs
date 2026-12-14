@@ -26,6 +26,23 @@ function packet(n){
  const tap=name=>p.getByRole('button',{name,exact:true}).tap(),shot=async name=>{if(process.env.PIT_SHOTS)await p.screenshot({path:path.join(process.env.PIT_SHOTS,name+'.png')})};
  const open=async()=>{await p.goto(address,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>options.port===15317)};
  await open();await tap('试用演示');await p.waitForTimeout(500);await shot('ios-demo');
+ // Use one test image for each of two different vehicle IDs. Restore only one of them.
+ const upload=async id=>{
+  const chosen=p.waitForEvent('filechooser');
+  await p.evaluate(k=>Pit.media('car',k),id);
+  await (await chosen).setFiles(path.join(dir,'Web/cars/default.png'));
+  await p.waitForFunction(k=>Pit.photo(k).startsWith('自定义'),id)
+ };
+ await upload(2255);await upload(3781);
+ await p.waitForFunction(()=>carSource.startsWith('自定义'));
+ const tires=p.locator('[data-p="TIRES"]');const bounds=await tires.boundingBox();
+ await p.touchscreen.tap(bounds.x+bounds.width*.76,bounds.y+bounds.height*.085);
+ await tap('恢复默认车图');await tap('取消');assert.equal(await p.evaluate(()=>Pit.photo(3781)),'自定义');
+ await tap('设置');await tap('恢复默认车图');await tap('确认恢复');
+ assert.deepEqual(await p.evaluate(()=>[Pit.photo(2255),Pit.photo(3781),Pit.image('car',3781)]),['自定义','车型图','cars/3781.png']);
+ await open();await tap('试用演示');await p.waitForTimeout(300);
+ assert.deepEqual(await p.evaluate(()=>[Pit.photo(2255),Pit.photo(3781)]),['自定义','车型图']);
+ console.log('PASS car image restore, cancel, per-vehicle isolation and reload');
  await tap('圈速记录');await p.locator('.entry').first().tap();await p.waitForSelector('#map');await p.evaluate(()=>{goBack();demo(false)});
  await tap('设置');await p.locator('button').filter({hasText:'更换游戏'}).first().tap();await tap('地平线 6');
  await open();assert.equal(await p.evaluate(()=>options.game),6);

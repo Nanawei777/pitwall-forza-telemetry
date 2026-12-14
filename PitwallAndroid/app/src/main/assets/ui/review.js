@@ -37,10 +37,13 @@ function openReview(l,ref=null){
  const base=[-5,-6].includes(l[1])?{label:'地平线 '+(-l[1])+' · 实跑走线 · 不支持赛道底图和同布局对比'}:JSON.parse(Pit.map(l[1],l[0],false));
  for(const samples of [data[0],data[2]])if(samples)for(const row of samples)if(row[7]===11)row[7]=0;
  const saved=book.maps[l[1]];
- const i=review?review.i:0;
+ const previous=review&&review.lap[0]===l[0]?review:null;
+ const i=previous?Math.min(previous.i,data[0].length-1):0;
  stopReview();
  review={lap:l,base,rows:data[0],axis:data[1],ref:data[2],aligned:data[3],other:ref,i,rate:1,time:data[0][i][0],focus:'',z:1,x:0,y:0,adjust:saved||null};
  review.times=review.rows.map(r=>r[0]);review.span=review.axis[review.axis.length-1]||1;
+ review.range=previous?.range||{start:0,size:review.span};
+ review.scales=new Map();review.chartScroll=previous?.chartScroll||{};
  if(ref)compareAt(review);
  loadAerial();render()
 }
@@ -96,9 +99,9 @@ function reviewPage(){
  s+='<div class="review"><section class="mapbox '+(r.focus==='map'?'focus':'')+'">';
  if(r.edit)s+='<div class="row">'+btn('取消',()=>{delete r.edit;r.focus='';render()})+btn('↺ 1°',()=>{r.edit.a-=Math.PI/180;drawReview()})+btn('↻ 1°',()=>{r.edit.a+=Math.PI/180;drawReview()})+btn('保存对齐',()=>{r.adjust=book.maps[l[1]]=r.edit;save();delete r.edit;r.focus='';render();note('仅此布局已保存')},'primary')+'</div>';
  s+='<div class="mini">'+esc(r.edit?'手动校准中':r.adjust?r.adjust.photo?'自定义俯视图':'手动对齐':r.base.label)+'</div><div class="plot"><canvas id="map"></canvas>'+(!r.edit?btn(r.focus==='map'?'收起':'放大',()=>{r.focus=r.focus?'':'map';render()},'chip'):'')+'</div>';
- if(!r.edit)s+='<div class="row equal">'+btn(r.play?'暂停':'播放',togglePlay,'chip')+btn(r.rate+'×',()=>{r.rate=r.rate===4?1:r.rate*2;render()},'chip')+btn('局部',()=>{r.follow=true;r.z=6;drawReview()},'chip')+btn('全图',()=>{pause();r.follow=false;r.z=1;r.x=r.y=0;drawReview()},'chip')+'</div>';
+ if(!r.edit)s+='<div class="row equal">'+btn(r.play?'暂停':'播放',togglePlay,'chip play-lap')+btn(r.rate+'×',()=>{r.rate=r.rate===4?1:r.rate*2;render()},'chip')+btn('局部',()=>{r.follow=true;r.z=6;drawReview()},'chip')+btn('全图',()=>{pause();r.follow=false;r.z=1;r.x=r.y=0;drawReview()},'chip')+'</div>';
  s+='<input class="slider" type="range" id="scrub" min="0" max="'+(r.rows.length-1)+'" value="'+r.i+'"><div id="readout" class="reading"></div></section>';
- s+='<section class="charts"><div class="box stack"><h3>'+esc(l[9])+'</h3><p>'+esc(l[10])+'</p><div class="mini"><span class="accent">━ 给油</span>　┄ 滑行　<span style="color:'+red+'">━ 制动</span>　<span style="color:'+gold+'">● 滑移</span></div>';
+ s+='<section class="charts"><div class="box stack"><h3>'+esc(l[9])+'</h3><p>'+esc(l[10])+'</p><div class="mini"><span class="accent">━ 给油</span>　┄ 滑行　<span style="color:'+red+'">━ 制动</span>　<span style="color:'+gold+'">● 滑移</span></div><p class="chart-help">双指缩放曲线 · 放大后左右拖动 · 轻点定位</p>';
  if(r.ref){
   s+='<p style="color:'+cyan+'">虚线对比　'+clock(r.other[4]/1000)+' · 第 '+r.other[3]+' 圈</p><h3>估算损时 · 按位置</h3>';
   for(const a of r.losses)s+=btn(pedal(r.rows[a.start])+'   '+Math.round(r.axis[a.start])+'–'+Math.round(r.axis[a.end])+' m    +'+a.loss.toFixed(3)+' s',()=>{seek(a.start);r.follow=true;r.z=5;drawReview();$('.review').scrollTop=0});
@@ -109,23 +112,24 @@ function reviewPage(){
  for(const [title,unit,...fields] of charts){
   if(fields[0]===18&&[-5,-6].includes(l[1])){s+='<p class="box">剩余胎况 · 不支持</p>';continue}
   const focused=r.focus===title;
-  s+='<div class="box '+(focused?'focus':'')+'"><div class="row"><h3 class="grow">'+title+' <small>'+unit+'</small></h3>'+btn(focused?'收起':'放大',()=>{r.focus=focused?'':title;render()},'chip')+'</div><div class="mini channel" data-cols="'+fields+'"></div><div class="plot"><canvas data-cols="'+fields+'"></canvas></div></div>'
+  s+='<div class="box '+(focused?'focus':'')+'"><div class="row"><h3 class="grow">'+title+' <small>'+unit+'</small></h3>'+btn('全圈',()=>{r.range={start:0,size:r.span};drawPlots(r)},'chip range-reset')+btn(focused?'收起':'放大',()=>{r.focus=focused?'':title;render()},'chip')+'</div><div class="mini channel" data-cols="'+fields+'"></div><div class="plot"><canvas data-cols="'+fields+'"></canvas></div></div>'
  }
  return s+'</section></div>'
 }
 function pause(){if(!review)return;review.play=false;review.follow=false}
 function seek(i){
- let r=review;const wasPlaying=r.play;pause();r.i=i;r.time=r.times[i];if(wasPlaying)render();drawReview()
+ let r=review;const wasPlaying=r.play;pause();r.i=i;r.time=r.times[i];revealSample(r);if(wasPlaying)render();drawReview()
 }
 function togglePlay(){
  let r=review;
  if(r.play){pause();render();return}
  if(r.i===r.rows.length-1){r.i=0;r.time=r.times[0]}
- r.play=r.follow=true;r.z=Math.max(r.z,4);render();let then=performance.now();
+ revealSample(r,true);r.play=r.follow=true;r.z=Math.max(r.z,4);render();let then=performance.now();
  function tick(now){
   if(!r.play||r!==review)return;
   r.time+=Math.max(0,now-then)*r.rate/1000;then=now;
   while(r.i+1<r.rows.length&&r.times[r.i+1]<=r.time)r.i++;
+  revealSample(r,true);
   if(r.i===r.rows.length-1){r.play=false;render();return}
   drawReview();requestAnimationFrame(tick)
  }
@@ -172,12 +176,12 @@ function road({c,w,h},base,P){
   else{c.lineWidth=6;c.stroke();c.lineWidth=4;c.strokeStyle='#454f5c';c.stroke()}
  }
 }
-function trace(ctx,rows,xy,ref,color,events){
+function trace(ctx,rows,xy,ref,color,events,from=0,to=rows.length){
  let {c}=ctx,style='',prev=null,marks=[],accent=applicationColors()[1];
  function flush(){if(style)c.stroke()}
- for(let i=0;i<rows.length;i++){
+ for(let i=from;i<to;i++){
   let row=rows[i],pt=xy(row,i);
-  if(!pt||!finite(pt[0])||!finite(pt[1])){prev=null;continue}
+  if(!pt||!finite(pt[0])||!finite(pt[1])){flush();style='';prev=null;continue}
   if(prev&&!row[32]){
    let mode=color?'':pedal(row),ink=color||(mode==='制动'?(ref?'#ff91ab':red):ref?cyan:mode==='滑行'?'#e1e4ed':accent);
    let id=ink+mode;
@@ -223,27 +227,93 @@ function drawMap(r){
  let pt=r.follow?[w/2,h/2]:xy(r.rows[r.i]);
  if(pt){arc(c,...pt,5,0,6.29,'#05070b',5);arc(c,...pt,3,0,6.29,white,5)}
 }
-function plot(ctx,r,fields){
- let {c,w,h}=ctx;
+// One distance window (metres) for every chart, including the aligned reference.
+function chartWindow(r,anchor,fraction,width){
+ const limit=Math.min(r.span,Math.max(12,r.span/512,6*r.span/Math.max(1,r.axis.length-1)));
+ const size=clamp(width,limit,r.span);
+ return {start:clamp(anchor-fraction*size,0,r.span-size),size}
+}
+function revealSample(r,playing=false){
+ const m=r.axis[r.i],{start,size}=r.range;
+ if(m<start||m>start+size)r.range=chartWindow(r,m,playing?.18:.5,size)
+}
+function chartSlice(axis,range){
+ // Include both neighbouring samples for segments crossing the edges.
+ const a=nearest(axis,range.start),b=nearest(axis,range.start+range.size);
+ return [Math.max(0,a-1),Math.min(axis.length,b+2)]
+}
+function plot(ctx,r,fields,mainSlice,otherSlice){
+ const {c,w,h}=ctx,{start,size}=r.range;
  const val=(row,i,n)=>n===-1?r.deltas[i]:row[n];
- let lo=Infinity,hi=-Infinity;
- for(const n of fields)for(const set of (r.ref&&n!==-1?[r.rows,r.ref]:[r.rows])){
-  set.forEach((q,i)=>{let v=val(q,i,n);if(finite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}})
+ const key=fields.join(',');
+ // Keep a stable vertical scale while panning. Compute it only once per record.
+ if(!r.scales.has(key)){
+  let lo=Infinity,hi=-Infinity;
+  for(const n of fields)for(const set of (r.ref&&n!==-1?[r.rows,r.ref]:[r.rows])){
+   set.forEach((q,i)=>{let v=val(q,i,n);if(finite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}})
+  }
+  if(finite(lo)&&fields.includes(8)){lo=0;hi=100}
+  if(hi===lo){hi++;lo--}
+  r.scales.set(key,[lo,hi])
  }
+ const [lo,hi]=r.scales.get(key);
  if(!finite(lo)){text(c,'无有效读数',12,h/2,12,muted);return}
- if(fields.includes(8)){lo=0;hi=100}
- if(hi===lo){hi++;lo--}
- let x=m=>8+(w-16)*m/r.span,y=v=>h-15-(h-30)*(v-lo)/(hi-lo);
- for(let i=0;i<=4;i++)line(c,8,15+i*(h-30)/4,w-8,15+i*(h-30)/4,'#ffffff17');
- for(let i=1;i<5;i++)line(c,x(r.span*i/5),15,x(r.span*i/5),h-15,'#ffffff12');
+ const edge=8,bottom=h-29,top=15,wide=w-2*edge;
+ const x=m=>edge+wide*(m-start)/size,y=v=>bottom-(bottom-top)*(v-lo)/(hi-lo);
  const colors=[applicationColors()[1],red,cyan,gold],others=[cyan,'#ffa2ca','#cc91ff','#ffae70'];
+ const accent=colors[0],cursor=r.axis[r.i];
+ for(let i=0;i<=4;i++){
+  const py=top+i*(bottom-top)/4;
+  line(c,edge,py,w-edge,py,'#ffffff17');
+  const px=edge+i*wide/4;
+  line(c,px,top,px,bottom,'#ffffff12')
+ }
+ c.save();c.beginPath();c.rect(edge,top-3,wide,bottom-top+6);c.clip();
  fields.forEach((n,index)=>{
   function points(axis){return (row,i)=>{let v=val(row,i,n);return finite(v)?[x(axis[i]),y(v)]:null}}
-  trace(ctx,r.rows,points(r.axis),false,n===5?null:colors[index],n===5);
-  if(r.ref&&n!==-1)trace(ctx,r.ref,points(r.aligned),true,n===5?null:others[index],false)
+  trace(ctx,r.rows,points(r.axis),false,n===5?null:colors[index],n===5,...mainSlice);
+  if(r.ref&&n!==-1)trace(ctx,r.ref,points(r.aligned),true,n===5?null:others[index],false,...otherSlice)
  });
- text(c,hi.toFixed(hi<5?2:0),7,8,10,muted);text(c,lo.toFixed(hi<5?2:0),7,h-7,10,muted);
- line(c,x(r.axis[r.i]),0,x(r.axis[r.i]),h,white,1.3);
+ c.restore();
+ const digits=hi-lo<5?2:0;
+ text(c,hi.toFixed(digits),edge,7,10,muted);
+ const minLabel=lo.toFixed(digits);
+ box(c,edge,bottom-14,5+minLabel.length*6,13,'#121c26d9');
+ text(c,minLabel,edge+2,bottom-7,10,muted);
+ if(cursor>=start&&cursor<=start+size){
+  const px=x(cursor);
+  line(c,px,top-1,px,bottom,white,1.35);
+  fields.forEach((n,i)=>{
+   const v=val(r.rows[r.i],r.i,n);
+   if(!finite(v))return;
+   arc(c,px,y(v),3,0,6.29,'#090e14',3);
+   arc(c,px,y(v),2,0,6.29,colors[i],2.5)
+  })
+ }
+ const metres=m=>(size<60?m.toFixed(1):Math.round(m))+' m';
+ text(c,metres(start),edge,h-16,11,muted);
+ text(c,metres(start+size),w-edge,h-16,11,muted,'right');
+ text(c,metres(cursor),w/2,h-16,11,white,'center',wide*.32);
+ // Overview ruler: the highlighted length is the portion of the lap on screen.
+ const pos=m=>edge+wide*m/r.span;
+ box(c,edge,h-6,wide,3,'#394656',1);
+ const len=Math.max(3,wide*size/r.span);
+ box(c,Math.min(w-edge-len,pos(start)),h-6,len,3,size<r.span?accent:'#697887',1);
+ line(c,pos(cursor),h-8,pos(cursor),h-2,white,2)
+}
+function drawPlots(r){
+ const mainSlice=chartSlice(r.axis,r.range),otherSlice=r.ref?chartSlice(r.aligned,r.range):null;
+ const zoom=r.span/r.range.size,scaled=zoom>1.00001;
+ for(const el of $$('.range-reset')){
+  el.hidden=!scaled;
+  const label=(zoom<10?zoom.toFixed(1):Math.round(zoom))+'× · 全圈';
+  if(scaled&&el.textContent!==label)el.textContent=label
+ }
+ for(const el of $$('.charts canvas')){
+  if(r.focus&&!el.closest('.focus'))continue;
+  const bounds=el.getBoundingClientRect();if(bounds.bottom<0||bounds.top>innerHeight)continue;
+  let ctx=context(el);if(ctx)plot(ctx,r,el.dataset.cols.split(',').map(Number),mainSlice,otherSlice)
+ }
 }
 function drawReview(){
  let r=review;if(!r||!$('#map'))return;
@@ -263,21 +333,103 @@ function drawReview(){
    return '<span style="color:'+ [applicationColors()[1],red,cyan,gold][i]+'">'+(n===-1?'主圈 − 对比':channelNames[n])+' '+(finite(v)?v.toFixed(n===-1?3:n>10&&n<14||n>=22?2:0):empty)+'</span>'
   }).join('　')
  });
- for(const el of $$('.charts canvas')){
-  if(r.focus&&!el.closest('.focus'))continue;
-  const bounds=el.getBoundingClientRect();if(bounds.bottom<0||bounds.top>innerHeight)continue;
-  let ctx=context(el);if(ctx)plot(ctx,r,el.dataset.cols.split(',').map(Number))
+ drawPlots(r)
+}
+function bindCharts(r){
+ const charts=$('.charts'),page=$('.review'),points=new Map();
+ let box,origin,mode='',frameId=0,dirty=false;
+ const scrollBox=()=>land?charts:page;
+ const fraction=x=>clamp((x-box.left-8)/Math.max(1,box.width-16),0,1);
+ function paint(changed=false){
+  dirty=dirty||changed;
+  if(!frameId)frameId=requestAnimationFrame(()=>{
+   frameId=0;
+   if(review!==r||!charts.isConnected)return;
+   if(dirty)drawReview();else drawPlots(r);
+   dirty=false
+  })
+ }
+ function stopPlayback(){
+  if(!r.play)return;
+  pause();
+  const play=$('.play-lap');if(play)play.textContent='播放'
+ }
+ function sampleAt(m){
+  const i=nearest(r.axis,m);
+  if(i!==r.i){r.i=i;r.time=r.times[i];paint(true)}
+ }
+ function moveRange(anchor,f,size){
+  stopPlayback();
+  r.range=chartWindow(r,anchor,f,size);
+  const {start,size:length}=r.range,m=r.axis[r.i];
+  if(m<start||m>start+length)sampleAt(start+length/2);
+  paint()
+ }
+ function pose(){
+  const [a,b]=points.values();
+  if(!b)return {x:a.x,y:a.y};
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y))}
+ }
+ function start(e){
+  if(e.button!==0||points.size>=2)return;
+  if(!points.size){
+   box=e.currentTarget.getBoundingClientRect()
+  }
+  e.currentTarget.setPointerCapture(e.pointerId);
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const p=pose(),f=fraction(p.x);
+  origin={...p,size:r.range.size,anchor:r.range.start+f*r.range.size,scroll:scrollBox().scrollTop};
+  mode=points.size===2?'pinch':'pending'
+ }
+ function move(e){
+  if(!points.has(e.pointerId)||mode==='ignore')return;
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const p=pose(),dx=p.x-origin.x,dy=p.y-origin.y;
+  if(mode==='pinch'){
+   moveRange(origin.anchor,fraction(p.x),origin.size*origin.d/p.d);
+   return
+  }
+  if(mode==='pending'){
+   if(Math.hypot(dx,dy)<6)return;
+   if(Math.abs(dy)>Math.abs(dx)&&!r.focus)mode='scroll';
+   else mode=origin.size<r.span?'pan':'scrub'
+  }
+  if(mode==='scroll')scrollBox().scrollTop=origin.scroll-dy;
+  if(mode==='pan')moveRange(origin.anchor,fraction(p.x),origin.size);
+  if(mode==='scrub'){stopPlayback();sampleAt(r.range.start+fraction(p.x)*r.range.size)}
+ }
+ function end(e){
+  if(!points.delete(e.pointerId))return;
+  if(mode==='pending'&&e.type==='pointerup'){
+   stopPlayback();sampleAt(r.range.start+fraction(e.clientX)*r.range.size);paint(true)
+  }
+  // A finger left on the glass after pinching must never turn into a click.
+  mode=points.size?'ignore':''
+ }
+ for(const chart of $$('.charts canvas')){
+  chart.onpointerdown=start;chart.onpointermove=move;
+  chart.onpointerup=chart.onpointercancel=chart.onlostpointercapture=end;
+  chart.onwheel=e=>{
+   if(!e.ctrlKey&&!e.metaKey)return;
+   e.preventDefault();box=chart.getBoundingClientRect();
+   const f=fraction(e.clientX);
+   moveRange(r.range.start+f*r.range.size,f,r.range.size*Math.exp(clamp(e.deltaY,-240,240)*.004))
+  }
+ }
+ if(!r.focus&&r.chartScroll[land?'wide':'tall']){
+  drawReview();
+  scrollBox().scrollTop=r.chartScroll[land?'wide':'tall']
+ }
+ charts.onscroll=page.onscroll=()=>{
+  if(!charts.isConnected||review!==r)return;
+  if(!r.focus)r.chartScroll[land?'wide':'tall']=scrollBox().scrollTop;
+  paint()
  }
 }
 function bindReview(){
  const r=review,el=$('#map');
  $('#scrub').oninput=e=>seek(+e.target.value);
- for(const chart of $$('.charts canvas')){
-  const jump=e=>{const b=chart.getBoundingClientRect();seek(nearest(r.axis,(e.clientX-b.left-8)/(b.width-16)*r.span))};
-  chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);jump(e)};
-  chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))jump(e)}
- }
- $('.charts').onscroll=$('.review').onscroll=()=>requestAnimationFrame(drawReview);
+ bindCharts(r);
  let fingers=new Map(),moved=false,origin;
  function pose(){
   const [a,b]=fingers.values();

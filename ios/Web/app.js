@@ -162,12 +162,16 @@ function bindBoard(){
   if(!tap)return;
   const {p,pt,el}=tap;tap=null;
   if(draft){if(p)edit(p);else library(pt);return}
+  if(zoom==='TIRES'&&p==='TIRES'){
+   const b=el.getBoundingClientRect();
+   if(e.clientX>b.left+b.width*.5&&e.clientY<b.top+b.height*.19)return carPhotoMenu()
+  }
   if(zoom!=null){goBack();return}
   if(full&&$('#leave')&&$('#leave').hidden){reveal();return}
   if(!p)return;
   let r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   if(p==='TIRES'){
-   if(y<.19&&x>.5){if(frame[7]>0)Pit.media('car',frame[7]);else note('请先接入车辆数据');return}
+   if(y<.19&&x>.5){carPhotoMenu();return}
    let style=(d.looks[p]||[])[0]||0;
    if(y>.2&&(style||x<.36||x>.64))zoom=style===2?Math.floor(x*4):(y>.56?2:0)+(x>=.5?1:0)
   }
@@ -273,7 +277,7 @@ function settings(){
  const game=options.game||0;
  const mode=btn('更换游戏　·　'+games[game],chooseGame,'primary')+
  (game?'<p>324 字节 · 自由漫游可用实时仪表。有效计时圈保存时间和可用轨迹。无计时或越线信息时不生成圈速。赛道编号、胎耗、自动底图和跨圈排名不支持。车辆按编号显示。</p>'+(game===6?'<p>地平线 6 建议避开 5200–5300，收发两端可改用 5301。</p>':''):'<p>支持 331 和 311 字节 Dash</p>');
- let s='<div class="scroll settings"><div><div class="box stack"><div class="row"><h3 class="grow">仪表外观</h3><small>'+esc(design().name)+'</small></div>'+btn('编辑仪表',()=>{draft=clone(book);tab=0;render()},'primary')+btn('应用配色　·　'+(book.colors?'自定义':palettes[book.theme][0]),appPalette,'app-colors')+btn('导入当前车型顶视图',()=>frame[7]>0?Pit.media('car',frame[7]):note('接入车辆后再导入'))+'</div><div class="box stack"><h3>提醒与记录</h3>';
+ let s='<div class="scroll settings"><div><div class="box stack"><div class="row"><h3 class="grow">仪表外观</h3><small>'+esc(design().name)+'</small></div>'+btn('编辑仪表',()=>{draft=clone(book);tab=0;render()},'primary')+btn('应用配色　·　'+(book.colors?'自定义':palettes[book.theme][0]),appPalette,'app-colors')+'<div class="row equal">'+btn('导入当前车型顶视图',()=>frame[7]>0?Pit.media('car',frame[7]):note('接入车辆后再导入'))+btn('恢复默认车图',chooseCarReset)+'</div></div><div class="box stack"><h3>提醒与记录</h3>';
  const labels={slip_glow:'滑移边缘黄光',record:'自动保存完成圈',record_details:'详细驾驶日志'};
  for(const k in labels)s+='<div class="row line"><span class="grow">'+labels[k]+'</span>'+btn('',()=>{options[k]=options[k]===false;Pit.option(k,+options[k]);render()},'switch '+(options[k]===false?'':'on'))+'</div>';
  s+='<p>黄光表示综合滑移超过 1，不能据此判断 ABS。</p></div></div><div><div class="box stack"><div class="row"><h3 class="grow">游戏连接</h3><small>UDP  /  DASH</small></div>'+mode+'<strong class="big accent" id="ip">'+esc(ip)+'</strong>'+(Pit.native?btn('接收端口　'+(options.port||5300)+'　·　更改',()=>{
@@ -281,11 +285,35 @@ function settings(){
    let n=Number($('#port').value);if(!Number.isInteger(n)||n<1||n>65535)return note('端口应为 1–65535');
    options.port=n;Pit.option('port',n);render();note('端口已更新')
   },'primary'))
- }) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC 或 Xbox 接入同一局域网。<br>2　在游戏的「游戏玩法与 HUD」打开 Data Out，把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。<br>3　'+(game?'保持应用在前台，开始驾驶。':'选择 Dash / Car Dash，保持应用在前台，进入赛道。')+'</p>'+btn(frame[2]?'退出演示，接收游戏数据':'试用演示数据',()=>demo(!frame[2]))+'</div>'+(game?'<div class="box stack"><h3>赛道标定</h3><p>不支持 · 游戏未提供布局编号</p></div>':'<div class="box stack"><h3>赛道标定</h3><p>在驾驶日志内选同方向的左右沿边圈。导出包含本机与随包个人标定。</p>'+btn('导出赛道标定包',()=>Pit.media('export',0))+'</div>')+'<p class="mini">PITWALL　 /　iOS　2.9.3　·　36</p></div></div>';
+ }) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC 或 Xbox 接入同一局域网。<br>2　在游戏的「游戏玩法与 HUD」打开 Data Out，把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。<br>3　'+(game?'保持应用在前台，开始驾驶。':'选择 Dash / Car Dash，保持应用在前台，进入赛道。')+'</p>'+btn(frame[2]?'退出演示，接收游戏数据':'试用演示数据',()=>demo(!frame[2]))+'</div>'+(game?'<div class="box stack"><h3>赛道标定</h3><p>不支持 · 游戏未提供布局编号</p></div>':'<div class="box stack"><h3>赛道标定</h3><p>在驾驶日志内选同方向的左右沿边圈。导出包含本机与随包个人标定。</p>'+btn('导出赛道标定包',()=>Pit.media('export',0))+'</div>')+'<p class="mini">PITWALL　 /　iOS　2.9.4　·　37</p></div></div>';
  return s
 }
+function carPhotoMenu(){
+ const id=frame[7],name=frame[6]||'当前车型';
+ if(!(id>0))return chooseCarReset();
+ const custom=Pit.photo(id).startsWith('自定义');
+ dialog('轮胎状态 · 车图','<h3>'+esc(name)+'</h3><p>当前使用'+esc(Pit.photo(id))+'</p>'+
+  btn('从相册导入车图',()=>{closeDialog();Pit.media('car',id)},'primary')+
+  btn('恢复默认车图',()=>custom?confirmCarReset(id,name):note('此车型已使用内置车图')))
+}
+function chooseCarReset(){
+ const id=frame[7];
+ if(id>0&&Pit.photo(id).startsWith('自定义'))return confirmCarReset(id,frame[6]||'当前车型');
+ const photos=JSON.parse(Pit.customCars());
+ if(!photos.length)return note(id>0?'当前车型已使用内置车图':'请接入需要恢复的车型');
+ dialog('恢复默认车图','<p>选择要恢复的车型。未列出的车型可在接入该车辆后恢复。</p>'+
+  photos.map(([key,name])=>btn(name,()=>confirmCarReset(key,name))).join(''))
+}
+function confirmCarReset(id,name){
+ const message=id===-1?'此图是旧版通用车图。恢复后，使用这张通用图的车辆将改用应用默认图。':'只移除这辆车在应用内的自定义图片，恢复内置顶视图。';
+ dialog('恢复默认车图','<h3>'+esc(name)+'</h3><p>'+message+'相册原图会保留。</p>',
+  btn('取消',closeDialog)+btn('确认恢复',()=>{
+   if(!Pit.resetCar(id))return note('未能恢复车图，请重试');
+   closeDialog();changeCar(frame[7]||-1,true);note('已恢复默认车图')
+  },'primary'))
+}
 function mediaReady(car,id){
- if(car){changeCar(id,true);note('已保存此车型的顶视图')}
+ if(car){changeCar(frame[7]||-1,true);note('已保存此车型的顶视图')}
  else if(review){review.base.photo=true;beginAdjust(true)}
 }
 // Bind the viewport to a stable lap ID, so new laps do not push it down on return.

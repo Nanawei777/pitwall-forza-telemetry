@@ -112,6 +112,28 @@ function image(kind,id){
  if(!images.has(key))images.set(key,get(key)||'');
  return images.get(key)||(kind==='car'?'cars/'+(C.photos.includes(id)?id:'default')+'.png':'')
 }
+// A small key index keeps previously imported cars discoverable without an active feed.
+function carKeys(){
+ const keys=new Set(JSON.parse(get('importedCars')||'[]'));
+ if(!native)for(const k of Object.keys(localStorage))if(/^pit[.]car_[1-9][0-9]*$/.test(k))keys.add(+k.slice(8));
+ for(const k of images.keys())if(/^car_[1-9][0-9]*$/.test(k)&&images.get(k))keys.add(+k.slice(4));
+ return keys
+}
+function customCars(){
+ const keys=carKeys();
+ if(native)for(const id of new Set(laps.map(l=>l[2])))if(id>0&&!keys.has(id)&&get('car_'+id))keys.add(id);
+ return JSON.stringify(Array.from(keys).filter(id=>id>0).map(id=>[id,car(id)]))
+}
+function resetCar(id){
+ if(!Number.isInteger(id)||id<=0)return false;
+ try{
+  const key='car_'+id,keys=carKeys();
+  remove(key);if(get(key))return false;
+  images.delete(key);keys.delete(id);
+  put('importedCars',JSON.stringify([...keys]));
+  return true
+ }catch(e){return false}
+}
 function media(kind,id){
  if(kind==='export'){exportLayouts(personal,C.pack,native?call:null).catch(()=>warn('无法导出标定'));return}
  const input=document.createElement('input');input.type='file';input.accept='image/*';
@@ -127,6 +149,7 @@ function media(kind,id){
    const value=canvas.toDataURL(kind==='car'?'image/png':'image/jpeg',.85),key=kind+'_'+id;
    if(value.length<50||!put(key,value))return;
    images.set(key,value);
+   if(kind==='car'){const keys=carKeys();keys.add(id);put('importedCars',JSON.stringify([...keys]))}
    if(kind==='background')backgroundReady(id);else mediaReady(kind==='car',id)
   };
   img.src=url
@@ -181,7 +204,7 @@ window.Pit={native,packets,networkError:s=>error=s,
   const src=personal[track]||C.bases[track]||{label:'暂无底图 · 仅显示实跑走线',world:true};
   const result=!src.world&&logs.has(id)?fitRoad(src,logs.get(id)):src;
   return JSON.stringify({...result,photo:!!image('aerial',track)})
- },calibrate:calibration,image,media,photo:id=>image('car',id).startsWith('data:')?'自定义':C.photos.includes(id)?'车型图':'默认图',
+ },calibrate:calibration,image,media,customCars,resetCar,photo:id=>image('car',id).startsWith('data:')?'自定义':C.photos.includes(id)?'车型图':'默认图',
  start(){
   safe=document.createElement('div');safe.id='safe';document.body.appendChild(safe);fitSafe();
   window.addEventListener('resize',fitSafe);

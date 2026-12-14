@@ -78,6 +78,29 @@ final class PitBridge {
     @JavascriptInterface public void media(String kind,int id){
         if(kind.equals("car")||kind.equals("aerial")||kind.equals("background")||kind.equals("export"))host.runOnUiThread(()->host.choose(kind,id));
     }
+    @JavascriptInterface public String customCars(){
+        JSONArray result=new JSONArray();
+        String[] entries=host.getFilesDir().list();
+        if(entries!=null)for(String filename:entries){
+            if(!filename.matches("car-top-(-1|[1-9][0-9]{0,9})[.]png")) continue;
+            try{
+                int id=Integer.parseInt(filename.substring(8,filename.length()-4));
+                int game=id/10000000;
+                String label=id==-1?"旧版通用车图":Telemetry.horizon(game)
+                        ?Telemetry.horizonCar(-game,id):catalog.carName(id);
+                result.put(new JSONArray().put(id).put(label));
+            }catch(NumberFormatException ignored){}
+        }
+        return result.toString();
+    }
+    @JavascriptInterface public boolean resetCar(int id){
+        if(id<=0 && id!=-1)return false;
+        File file=new File(host.getFilesDir(),"car-top-"+id+".png");
+        try{
+            new android.util.AtomicFile(file).delete();
+            return !file.exists()&&!new File(file.getPath()+".bak").exists();
+        }catch(SecurityException denied){return false;}
+    }
     @JavascriptInterface public String photo(int id){
         if(new File(host.getFilesDir(),"car-top-"+id+".png").exists())return "自定义图";
         return pictures.contains(id+".png")?"车型图":"默认图";
