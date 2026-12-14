@@ -38,6 +38,17 @@ function packet(n){
  await open();await tap('圈速记录');await p.locator('.entry').first().tap();await p.waitForSelector('#map');
  assert.deepEqual(await p.evaluate(()=>[review.lap[1],review.lap[4],review.rows.length,review.rows[0][7]]),[-6,10000,200,0]);
  await shot('ios-review');
+ await tap('‹ 返回');
+ assert.equal(await p.locator('.lap-games .on').innerText(),'地平线 6');
+ await tap('地平线 5');assert.equal(await p.locator('.entry').count(),0);
+ assert.equal(await p.evaluate(()=>options.game),6);
+ await tap('全部游戏');assert.equal(await p.locator('.entry').count(),1);
+ await tap('Motorsport');assert.equal(await p.locator('.entry').count(),0);
+ await tap('地平线 6');await shot('ios-game-filter');
+ await tap('管理圈速');await tap('仅清理日志缓存');
+ assert((await p.locator('#modal').innerText()).includes('地平线 6'));await tap('取消');
+ assert.equal(await p.evaluate(()=>JSON.parse(Pit.list())[0][6]),200);
+ console.log('PASS game filters, saved game default, empty scope and cancel cleanup');
  await p.evaluate(()=>{goBack();go(2)});await p.locator('button').filter({hasText:'更换游戏'}).first().tap();await tap('地平线 5');send(0);
  await p.waitForFunction(()=>frame[9]?.[18]===-5);
  assert.equal(await p.evaluate(()=>JSON.parse(Pit.list())[0][1]),-6);

@@ -281,7 +281,7 @@ function settings(){
    let n=Number($('#port').value);if(!Number.isInteger(n)||n<1||n>65535)return note('端口应为 1–65535');
    options.port=n;Pit.option('port',n);render();note('端口已更新')
   },'primary'))
- }) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC 或 Xbox 接入同一局域网。<br>2　在游戏的「游戏玩法与 HUD」打开 Data Out，把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。<br>3　'+(game?'保持应用在前台，开始驾驶。':'选择 Dash / Car Dash，保持应用在前台，进入赛道。')+'</p>'+btn(frame[2]?'退出演示，接收游戏数据':'试用演示数据',()=>demo(!frame[2]))+'</div>'+(game?'<div class="box stack"><h3>赛道标定</h3><p>不支持 · 游戏未提供布局编号</p></div>':'<div class="box stack"><h3>赛道标定</h3><p>在驾驶日志内选同方向的左右沿边圈。导出包含本机与随包个人标定。</p>'+btn('导出赛道标定包',()=>Pit.media('export',0))+'</div>')+'<p class="mini">PITWALL　 /　iOS　2.9.2　·　35</p></div></div>';
+ }) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC 或 Xbox 接入同一局域网。<br>2　在游戏的「游戏玩法与 HUD」打开 Data Out，把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。<br>3　'+(game?'保持应用在前台，开始驾驶。':'选择 Dash / Car Dash，保持应用在前台，进入赛道。')+'</p>'+btn(frame[2]?'退出演示，接收游戏数据':'试用演示数据',()=>demo(!frame[2]))+'</div>'+(game?'<div class="box stack"><h3>赛道标定</h3><p>不支持 · 游戏未提供布局编号</p></div>':'<div class="box stack"><h3>赛道标定</h3><p>在驾驶日志内选同方向的左右沿边圈。导出包含本机与随包个人标定。</p>'+btn('导出赛道标定包',()=>Pit.media('export',0))+'</div>')+'<p class="mini">PITWALL　 /　iOS　2.9.3　·　36</p></div></div>';
  return s
 }
 function mediaReady(car,id){
@@ -290,7 +290,7 @@ function mediaReady(car,id){
 }
 // Bind the viewport to a stable lap ID, so new laps do not push it down on return.
 let bookmark=null;
-function listKey(){return JSON.stringify([frame[2],fast,filters])}
+function listKey(){return JSON.stringify([frame[2],historyGame,fast,filters])}
 function rememberList(){
  const list=$('#list');
  if(!list||list.dataset.scope!==listKey()||!list.children.length)return;
@@ -306,27 +306,63 @@ function restoreList(list){
  const el=bookmark.id&&list.querySelector('[data-lap="'+bookmark.id+'"]');
  list.scrollTop=el?list.scrollTop+el.getBoundingClientRect().top-list.getBoundingClientRect().top-bookmark.dy:bookmark.top
 }
-let records=[],filters=[[],[]],fast=false,selecting=false,selected=new Set();
-function resetFilters(){bookmark=null;filters=[[],[]];selecting=fast=false;selected.clear()}
+const lapGames=[[-1,'全部游戏'],[0,'Motorsport'],[5,'地平线 5'],[6,'地平线 6']];
+const activeGame=()=>[5,6].includes(options.game)?options.game:0;
+// Old Motorsport logs can have unknown layout -1. Only -5 and -6 identify Horizon.
+const lapGame=l=>l[1]===-5?5:l[1]===-6?6:0;
+let historyGame=activeGame(),records=[],filters=[[],[]],fast=false,selecting=false,selected=new Set();
+function inHistoryGame(l){return frame[2]||historyGame===-1||lapGame(l)===historyGame}
+function inHistoryScope(l){return inHistoryGame(l)&&filters.every((arr,i)=>!arr.length||arr.includes(l[i+1]))}
+function resetFilters(game=activeGame()){
+ historyGame=game;bookmark=null;filters=[[],[]];selecting=fast=false;selected.clear()
+}
+function gameTitle(){return lapGames.find(pair=>pair[0]===historyGame)[1]}
 function dateOf(l){return l[5]?new Date(l[5]).toLocaleString():'演示数据'}
 function filterDialog(n){
- let map=new Map(records.map(l=>[l[n+1],l[n+9]])),choice=new Set(filters[n]);
+ const map=new Map(records.filter(inHistoryGame).map(l=>[l[n+1],l[n+9]])),choice=new Set(filters[n]);
  function draw(){
-  dialog(n?'选择车型':'选择游戏或赛道布局',Array.from(map).map(([id,name])=>btn((choice.has(id)?'✓ ':'')+name,()=>{choice.has(id)?choice.delete(id):choice.add(id);draw()},choice.has(id)?'on':'')).join(''),btn('全部',()=>{choice.clear();draw()})+btn('应用',()=>{filters[n]=Array.from(choice);render()},'primary'))
+  const buttons=Array.from(map).map(([id,name])=>btn((choice.has(id)?'✓ ':'')+name,()=>{
+   choice.has(id)?choice.delete(id):choice.add(id);draw()
+  },choice.has(id)?'on':'')).join('');
+  dialog(n?'选择车型':'选择赛道布局',buttons||'<p>当前游戏还没有记录</p>',
+   btn('全部',()=>{choice.clear();draw()})+btn('应用',()=>{
+    filters[n]=Array.from(choice);selected.clear();render()
+   },'primary'))
  }draw()
 }
 function cleanup(type){
- const list=records.filter(l=>selected.has(l[0]));
- const n=Pit.prepare(type,JSON.stringify(type==='selected'?Array.from(selected):filters));
+ const scoped=records.filter(inHistoryScope);
+ if(!scoped.length)return note('范围内无可清理记录');
+ const list=type==='selected'?scoped.filter(l=>selected.has(l[0])):scoped;
+ if(!list.length)return note('请先选择记录');
+ // Both storage backends interpret [] as unrestricted. Always send actual layout IDs.
+ const layouts=Array.from(new Set(scoped.map(l=>l[1])));
+ const n=Pit.prepare(type,JSON.stringify(type==='selected'?list.map(l=>l[0]):[layouts,filters[1]]));
  if(n<=0)return note(n===0?'范围内无可清理记录':'无法读取清理范围');
- let scope=filters.map((ids,i)=>ids.length?ids.map(x=>records.find(l=>l[i+1]===x)[i+9]).join('、'):i?'全部车型':'全部赛道').join(' / ');
- let desc=type==='selected'?list.map(l=>l[9]+' · '+l[10]+'\n第 '+l[3]+' 圈　'+clock(l[4]/1000)+'　'+dateOf(l)).join('\n\n'):scope+'\n'+(type==='LOGS'?'清除详细采样，保留圈速。':'每个赛道布局和车型组合保留最快正式圈，删除其余正式圈及日志。保留估算及编号缺失的记录。');
- confirmBox((type==='LOGS'?'清理日志':'删除记录')+' · '+n+' 圈',desc+'\n\n不可撤销，个人标定不受影响。',()=>{let count=Pit.apply();selected.clear();selecting=false;render();note(count<0?'清理失败':'已处理 '+count+' 圈')})
+ const scope=[gameTitle(),...filters.map((ids,i)=>ids.length?ids.map(x=>scoped.find(l=>l[i+1]===x)?.[i+9]||'#'+x).join('、'):i?'全部车型':historyGame>0?'':'全部赛道')].filter(Boolean).join(' / ');
+ const desc=type==='selected'?list.map(l=>l[9]+' · '+l[10]+'\n第 '+l[3]+' 圈　'+clock(l[4]/1000)+'　'+dateOf(l)).join('\n\n'):
+  type==='LOGS'?'清除详细采样，保留圈速。':'每个赛道布局和车型组合保留最快正式圈，删除其余正式圈及日志。保留估算及编号缺失的记录。';
+ confirmBox((type==='LOGS'?'清理日志':'删除记录')+' · '+n+' 圈',scope+'\n'+desc+'\n\n不可撤销，个人标定不受影响。',()=>{
+  let count=Pit.apply();selected.clear();selecting=false;render();note(count<0?'清理失败':'已处理 '+count+' 圈')
+ })
 }
 function historyPage(){
  lastRevision=frame[4];
- let s='<div class="row"><h2 class="grow">'+(frame[2]?'演示圈速':'圈速记录')+'</h2>'+btn('赛道图',gallery)+(!frame[2]?btn('管理圈速',()=>dialog('管理圈速',btn('逐圈勾选删除',()=>{selecting=true;render()})+btn('仅清理日志缓存',()=>cleanup('LOGS'))+btn('每组只留最快圈',()=>cleanup('KEEP_FASTEST')))):'')+'</div>';
- s+='<div class="row equal">'+['全部圈速','最快圈速'].map((t,i)=>btn(t,()=>{fast=!!i;render()},i===+fast?'on':'')).join('')+'</div><div class="row equal">'+['赛道','车型'].map((x,i)=>btn((filters[i].length?x+' · '+filters[i].length:'全部'+x)+' ▾',()=>filterDialog(i))).join('')+'</div>';
+ const demo=frame[2],horizon=!demo&&historyGame>0;
+ const manage=()=>dialog('管理圈速 · '+gameTitle(),
+  btn('逐圈勾选删除',()=>{selecting=true;render()})+
+  (fast?'<p>批量清理请先切换到「全部圈速」。</p>':btn('仅清理日志缓存',()=>cleanup('LOGS'))+
+   (horizon?'':btn('每组只留最快圈',()=>cleanup('KEEP_FASTEST')))));
+ let s='<div class="row"><h2 class="grow">'+(demo?'演示圈速':'圈速记录')+'</h2>'+(horizon?'':btn('赛道图',gallery))+
+   (!demo&&!selecting?btn('管理圈速',manage):'')+'</div>';
+ if(!demo)s+='<div class="lap-games" role="group" aria-label="按游戏筛选">'+lapGames.map(([id,label])=>
+  btn(label,()=>{if(id!==historyGame){resetFilters(id);render()}},id===historyGame?'on':'')
+ ).join('')+'</div>';
+ const filterBtn=(label,i)=>btn((filters[i].length?label+' · '+filters[i].length:'全部'+label)+' ▾',()=>filterDialog(i));
+ if(horizon)s+='<div class="row"><small class="grow">不支持按赛道排名</small>'+filterBtn('车型',1)+'</div>';
+ else s+='<div class="lap-controls"><div class="row equal">'+['全部圈速','最快圈速'].map((t,i)=>
+  btn(t,()=>{if(fast!==!!i){selected.clear();fast=!!i;render()}},i===+fast?'on':'')
+ ).join('')+'</div><div class="row equal">'+filterBtn('赛道',0)+filterBtn('车型',1)+'</div></div>';
  if(selecting)s+='<div class="row equal">'+btn('取消',()=>{selecting=false;selected.clear();render()})+btn('删除所选 · '+selected.size,()=>cleanup('selected'),'danger')+'</div>';
  return s+'<div class="scroll" id="list"></div>'
 }
@@ -334,12 +370,12 @@ function refreshList(){
  const list=$('#list');if(!list)return;
  rememberList();
  records=JSON.parse(Pit.list());
- let shown=records.filter(l=>filters.every((arr,i)=>!arr.length||arr.includes(l[i+1])));
+ let shown=records.filter(inHistoryScope);
  if(fast){
   const winners=new Map();for(const l of shown)if(!l[8]&&l[1]>=0&&l[2]>=0){let k=l[1]+'/'+l[2];if(!winners.has(k)||l[4]<=winners.get(k)[4])winners.set(k,l)}
   shown=Array.from(winners.values())
  }
- list.innerHTML=shown.length?'':'<p class="box">暂无符合条件的记录。完成圈将保存在本机。</p>';
+ list.innerHTML=shown.length?'':'<p class="box">'+(frame[2]?'演示':gameTitle())+' · 暂无符合条件的记录。</p>';
  for(const l of shown){
   let el=document.createElement('button');el.className='entry';el.dataset.lap=String(l[0]);
   el.innerHTML='<div class="row"><strong class="grow">'+(selecting?(selected.has(l[0])?'☑  ':'☐  '):'')+(l[8]?'估算 ':'')+clock(l[4]/1000)+'</strong><small>第 '+l[3]+' 圈　'+(l[6]?l[7]?'驾驶日志 ›':'部分采样 ›':'无日志')+'</small></div>'+esc(l[9])+'<br><small>'+esc(l[10])+'　·　'+dateOf(l)+'</small>';

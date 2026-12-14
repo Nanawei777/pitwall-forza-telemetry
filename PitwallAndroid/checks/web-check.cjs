@@ -110,12 +110,44 @@ const ui=path.resolve(__dirname,'../app/src/main/assets/ui');
   const after=await ev(anchor);assert.equal(after[0],before[0]);assert(Math.abs(after[1]-before[1])<=.51);if(!incoming)assert.equal(await ev(()=>$('#list').scrollTop),at);
  }
  console.log('PASS list position and entry anchor after new lap, old rows including curb field, no review curb controls');
+ await ev(()=>{
+  window.plans=[];
+  Pit.prepare=(type,arg)=>{plans.push([type,JSON.parse(arg)]);return 1};
+  laps.unshift([504,-1,11,2,90000,100,true,true,false,'布局未知','老车'],[503,-5,50000001,3,75000,90,true,true,false,'地平线 5 · 布局不支持','FH5 测试车']);
+  refreshList()
+ });
+ const ids=()=>ev(()=>$$('.entry').map(e=>+e.dataset.lap));
+ assert.equal((await ids()).length,162);assert(!(await ids()).includes(503));
+ await tap('地平线 6');assert.equal((await ids()).length,0);
+ await tap('管理圈速');await tap('仅清理日志缓存');assert.equal(await ev(()=>plans.length),0);await tap('关闭');
+ await click('地平线 5');assert.deepEqual(await ids(),[503]);
+ await tap('全部车型 ▾');assert(!/旧版测试日志/.test(await p.locator('#modal').innerText()));await tap('关闭');
+ await tap('管理圈速');await tap('仅清理日志缓存');
+ assert.deepEqual(await ev(()=>plans.at(-1)),['LOGS',[[-5],[]]]);
+ assert((await p.locator('#modal').innerText()).includes('地平线 5'));await tap('取消');
+ await tap('管理圈速');await tap('逐圈勾选删除');await p.locator('.entry').first().tap();
+ assert.equal(await ev(()=>selected.size),1);await tap('Motorsport');
+ assert.equal(await ev(()=>selected.size),0);
+ await tap('管理圈速');await tap('仅清理日志缓存');assert.deepEqual(await ev(()=>plans.at(-1)),['LOGS',[[-1,123],[]]]);await tap('取消');
+ await tap('全部游戏');assert.equal((await ids()).length,163);await tap('地平线 5');
+ await p.locator('.entry').first().tap();await p.locator('#map').waitFor();await tap('‹ 返回');
+ assert.deepEqual(await ids(),[503]);assert.equal(await ev(()=>options.game||0),0);
+ console.log('PASS four game filters, empty title, old unknown layout, cleanup scopes, selection reset and return')
  await click('实时仪表');
  const sizes=[[320,568,0,24,0,20],[427,949,0,32,0,32],[949,427,44,12,24,22],[1024,360,60,0,30,20],[1280,800,16,24,16,30],[800,1280,0,28,0,44],[540,480,20,8,20,24],[640,360,32,0,24,20]];
  for(const [width,height,...pad] of sizes){
   await p.setViewportSize({width,height});await ev(pad=>insets(...pad),pad);await p.waitForTimeout(90);
   const issues=await ev(()=>{
    let issues=[];
+   go(1);
+   for(const game of [-1,0,5,6]){
+    resetFilters(game);render();
+    if($('#list').clientHeight<70)issues.push(['list',game,$('#list').clientHeight]);
+    for(const b of $$('.lap-games button,.lap-controls button')){
+     if(b.scrollWidth>b.clientWidth+1)issues.push([b.textContent,b.scrollWidth,b.clientWidth])
+    }
+   }
+   go(0);
    for(let i=0;i<presetNames.length;i++)for(let edit of [true,false]){
     book.items[0]=preset(i,'测试');draft=edit?clone(book):null;render();
     const root=app.getBoundingClientRect();

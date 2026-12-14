@@ -130,3 +130,13 @@ body.low #modal{padding:5px}
 #hue{-webkit-appearance:none;min-height:18px;border:none;padding:0;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);margin:8px;touch-action:none}
 #hue::-webkit-slider-thumb{-webkit-appearance:none;border:3px solid #fff;background:transparent;width:22px;height:25px;box-shadow:0 0 0 1px #1119;border-radius:8px}
 .rgb{height:34px;min-height:34px}
+.lap-games{display:grid;grid-template-columns:1fr 1.42fr 1fr 1fr;gap:3px;padding:3px;border:1px solid var(--edge);border-radius:12px;background:#101923;flex:none}
+.lap-games button,body.narrow .lap-games button{border:0;background:transparent;color:#b5c6d6;padding:4px 1px;min-width:0;min-height:40px;font-size:14px}
+.lap-games button.on,body.narrow .lap-games button.on{color:var(--on-color);background:var(--lime)}
+.lap-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body.narrow .lap-controls{grid-template-columns:1fr;gap:5px}
+body.narrow .lap-games button{font-size:clamp(12px,3.3vw,14px)}
+body.low .lap-games button{min-height:34px}
+body.low .lap-controls button{min-height:33px;font-size:12px;padding:4px}
+body.low .lap-controls{grid-template-columns:1fr 1fr}
+@media(max-width:350px){.lap-games{gap:1px;padding:2px}}
