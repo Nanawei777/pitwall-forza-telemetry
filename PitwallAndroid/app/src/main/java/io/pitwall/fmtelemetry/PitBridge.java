@@ -51,7 +51,7 @@ final class PitBridge {
         boolean enabled=value==1;
         if(key.equals("record")) drive.record(enabled);
         else if(key.equals("record_details")) drive.recordDetails(enabled);
-        else if(!key.equals("slip_glow"))return;
+        else if(!key.equals("slip_glow")&&!key.equals("shift_glow"))return;
         prefs.edit().putBoolean(key,enabled).apply();
     }
     @JavascriptInterface public String config(){return new JSONObject(prefs.getAll()).toString();}
@@ -143,7 +143,8 @@ final class PitBridge {
             out.put(new JSONArray().put(l.id).put(l.track).put(l.car).put(l.number).put(l.milliseconds)
                     .put(l.recordedAt).put(l.sampleCount).put(l.completeLog).put(l.estimated)
                     .put(Telemetry.horizon(-l.track)?Telemetry.gameName(l.track)+" · 布局不支持":catalog.trackName(l.track))
-                    .put(Telemetry.horizon(-l.track)?Telemetry.horizonCar(l.track,l.car):catalog.carName(l.car)));
+                    .put(Telemetry.horizon(-l.track)?Telemetry.horizonCar(l.track,l.car):catalog.carName(l.car))
+                    .put(l.carClass).put(l.pi));
         }
         return out.toString();
     }

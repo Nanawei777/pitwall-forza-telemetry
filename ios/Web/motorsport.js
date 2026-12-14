@@ -17,17 +17,17 @@ function radial(c,size,inner,outer){
  const g=c.createRadialGradient(0,0,0,0,0,size);g.addColorStop(0,inner);g.addColorStop(1,outer);return g
 }
 function dial(t,tach,italian=false){
- const {v,variant,accent,primary}=t,value=v[tach?2:0],limit=v[15];
- const step=tach?(limit>12000?2000:1000):([30,20,40][variant]);
- const count=tach?(limit>0?clamp(Math.ceil(limit/step),4,16):0):10;
+ const {v,variant,accent,primary}=t,value=v[tach?2:0],limit=tachScale(v);
+ const step=tach?(limit>=32000?5000:limit>12000?2000:1000):([30,20,40][variant]);
+ const count=tach?(limit>0?clamp(Math.ceil(Math.max(limit,shiftTarget(v)+step*.2)/step),4,16):0):10;
  const angle=f=>Math.PI*(.75+1.5*f),needle=tach&&!(limit>0)?null:value;
  const tint=italian?[gold,red,'#e8edf3'][variant]:variant===1?'#ece6d8':null;
  const ink=tint?'#111621':primary;
  studio(t,210,210,c=>{
   // Reuse the dial face across frames. Only the needle, sweep and digits animate.
-  const warn=tach&&limit>0?limit*.92/(step*count):2;
+  const warn=tach&&limit>0?shiftTarget(v)/(step*count):2;
   const pixels=Math.min(1400,Math.max(160,Math.round(210*(c.getTransform?c.getTransform().a:2))));
-  const key=[tach,italian,variant,primary,count,warn,pixels].join('|');
+  const key=[tach,italian,variant,primary,count,step,warn,pixels].join('|');
   if(c.faceKey!==key){
    const face=document.createElement('canvas');face.width=face.height=pixels;
    const pen=face.getContext('2d');pen.scale(pixels/210,pixels/210);pen.translate(105,105);pen.textBaseline='middle';
@@ -58,7 +58,7 @@ function dial(t,tach,italian=false){
   disc(c,0,0,10,alloy(c,0,10));disc(c,0,0,7,'#0c1118');
   text(c,tach?'×1000 RPM':'KM/H',0,-28,9,ink,'center');
   box(c,-33,32,66,29,'#070d15',5);
-  text(c,fmt(tach?2:0,value),0,47,22,primary,'center',62,900);
+  text(c,fmt(tach?2:0,value),0,47,22,tach&&atLine(v)?red:primary,'center',62,900);
   text(c,italian?'CORSA':tach?'TACH':'SPEED',0,76,9,ink,'center');
   arc(c,0,0,97,3.7,5.1,'#ffffff88',1.3)
  })
@@ -77,7 +77,7 @@ function mSport(t){
    for(let i=0;i<24;i++){
     const x=178-i*3.9,y=61-123*Math.sin(i/23*1.55);
     const f=side===1?load:v[0]/340;
-    line(c,x,y,x+17-i*.28,y-4,finite(f)&&i<24*f?(side===1&&i>20?red:color):'#839aba40',3.4)
+    line(c,x,y,x+17-i*.28,y-4,finite(f)&&i<24*f?(side===1&&atLine(v)?red:color):side===1&&(i+1)/24>redStart(v)?'#ff334a88':'#839aba40',3.4)
    }
    c.restore()
   }
@@ -85,7 +85,7 @@ function mSport(t){
   text(c,'M POWER',-29,-84,17,primary);
   text(c,fmt(1,v[1]),0,-5,96,accent,'center',77,1000);
   text(c,fmt(0,v[0]),-98,13,42,primary,'center',80,900);
-  text(c,fmt(2,v[2]),98,13,36,primary,'center',85,900);
+  text(c,fmt(2,v[2]),98,13,36,atLine(v)?red:primary,'center',85,900);
   for(const i of [-1,1])text(c,i<0?'KM/H':'RPM',i*98,45,12,muted,'center');
   line(c,-182,71,182,71,'#ffffff2c');
   text(c,'LAP   '+(finite(v[16])?v[16]:empty),-178,88,14,primary);
@@ -112,13 +112,13 @@ function mission(t){
   const a=[cyan,'#ff672f',accent][variant];
   plate(c,[[-195,-68],[-165,-102],[165,-102],[195,-68],[180,73],[133,104],[-133,104],[-180,73]],alloy(c,0,108,['#485461','#080d14','#242e38']));
   plate(c,[[-187,-65],[-162,-95],[162,-95],[187,-65],[173,70],[130,96],[-130,96],[-173,70]],'#080e16');
-  meter(c,-152,-84,304,12,rpmRatio(v),a,32);
+  tachBar(c,-152,-84,304,12,v,a,32);
   text(c,'M I S S I O N   R',0,-51,15,a,'center');
   text(c,fmt(0,v[0]),-40,9,88,primary,'center',158,900);
   text(c,'KM/H',-42,57,13,muted,'center');
   box(c,66,-28,72,76,a,5);text(c,fmt(1,v[1]),102,14,66,'#0c111a','center',60,900);
   text(c,fmt(3,v[3])+' kW',-117,78,16,accent);
-  text(c,fmt(2,v[2])+' RPM',116,78,16,primary,'right')
+  text(c,fmt(2,v[2])+' RPM',116,78,16,atLine(v)?red:primary,'right')
  })
 }
 // Source-pixel pivot at each physical hub, plus the swept radius of the opaque rim.

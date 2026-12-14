@@ -6,8 +6,8 @@
 <key>CFBundleDisplayName</key><string>Pitwall 赛道遥测</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
-<key>CFBundleShortVersionString</key><string>2.9.4</string>
-<key>CFBundleVersion</key><string>37</string>
+<key>CFBundleShortVersionString</key><string>2.9.5</string>
+<key>CFBundleVersion</key><string>38</string>
 <key>NSLocalNetworkUsageDescription</key><string>接收局域网中 PC 或 Xbox 发送的赛车遥测数据。</string>
 <key>NSPhotoLibraryUsageDescription</key><string>选择仪表背景、车型图片或赛道俯视图。</string>
 <key>NSCameraUsageDescription</key><string>拍摄仪表背景或车型参考图。</string>

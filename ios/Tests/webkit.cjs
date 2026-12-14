@@ -3,7 +3,7 @@ const {webkit}=require('playwright'),{spawn}=require('node:child_process'),path=
 const dir=path.resolve(process.env.PIT_HOME||path.join(__dirname,'..')), port=15317,http=18762;
 function packet(n){
  const b=Buffer.alloc(324);
- b.writeInt32LE(1,0);b.writeInt32LE(3781,212);b.writeInt32LE(n*50,4);
+ b.writeInt32LE(1,0);b.writeInt32LE(3781,212);b.writeInt32LE(5,216);b.writeInt32LE(884,220);b.writeInt32LE(n*50,4);
  for(const [k,v] of [[8,8500],[16,5900],[256,50],[244,n*2.5],[292,n*2.5],[268,212],[304,n%200/20],[300,n>=200?10:0],[308,n/20]])b.writeFloatLE(v,k);
  b.writeUInt16LE(Math.floor(n/200),312);b.writeInt8(-128,320);b[319]=n===0?11:4;
  return b
@@ -53,6 +53,7 @@ function packet(n){
  await p.waitForFunction(()=>JSON.parse(Pit.list()).length===1);
  await p.setViewportSize({width:852,height:393});await p.waitForTimeout(300);await shot('ios-fh6');
  await open();await tap('圈速记录');await p.locator('.entry').first().tap();await p.waitForSelector('#map');
+ assert.deepEqual(await p.evaluate(()=>[review.lap[11],review.lap[12],performanceLabel(review.lap)]),[5,884,'S2 884']);
  assert.deepEqual(await p.evaluate(()=>[review.lap[1],review.lap[4],review.rows.length,review.rows[0][7]]),[-6,10000,200,0]);
  await shot('ios-review');
  await tap('‹ 返回');

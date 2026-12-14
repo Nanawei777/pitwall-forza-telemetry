@@ -10,7 +10,7 @@ final class Telemetry {
     static final int UNKNOWN_TRACK = -1;
 
     final boolean racing;
-    final int timestamp, car, track, lap, gear, throttle, brake, steering, place;
+    final int timestamp, car, carClass, pi, track, lap, gear, throttle, brake, steering, place;
     final float rpm, maxRpm, lateral, longitudinal, speed, power, torque, fuel;
     final float currentLap, lastLap, bestLap, raceTime;
     final float positionX, positionY, positionZ, distance;
@@ -31,6 +31,9 @@ final class Telemetry {
         lateral = -number(data, 20) / GRAVITY;
         longitudinal = -number(data, 28) / GRAVITY;
         int raw = data.getInt(212);
+        int grade = data.getInt(216), index = data.getInt(220);
+        pi = index > 0 && index <= 999 ? index : -1;
+        carClass = grade >= 0 && grade <= 8 && (grade != 0 || pi > 0) ? grade : -1;
         car = shift == 0 || raw <= 0 ? raw : raw < 10000000 ? game * 10000000 + raw : -1;
         positionX = number(data, 232 + shift);
         positionY = number(data, 236 + shift);

@@ -30,12 +30,12 @@ jobs:
           xcodebuild -project Pitwall.xcodeproj -scheme Pitwall -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Pitwall.app Payload/
-          ditto -c -k --keepParent Payload Pitwall-2.9.4-unsigned.ipa
+          ditto -c -k --keepParent Payload Pitwall-2.9.5-unsigned.ipa
           xcodebuild -project Pitwall.xcodeproj -scheme Pitwall -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - uses: actions/upload-artifact@v4
         with:
           name: Pitwall-iOS-needs-signing
-          path: ios/Pitwall-2.9.4-unsigned.ipa
+          path: ios/Pitwall-2.9.5-unsigned.ipa
           if-no-files-found: error
       - name: Launch simulator and send a Dash sample
         run: |

@@ -33,7 +33,7 @@ public final class TelemetryCheck {
         ByteBuffer data = ByteBuffer.allocate(331).order(ByteOrder.LITTLE_ENDIAN);
         data.putInt(0, 1).putInt(4, Math.round(raceTime * 1000));
         data.putFloat(8, 8200).putFloat(16, 6125).putFloat(20, -9.80665f).putFloat(28, 19.6133f);
-        data.putInt(212, 30).putFloat(244, 50).putFloat(248, 203000).putFloat(276, .62f);
+        data.putInt(212, 30).putInt(216, 5).putInt(220, 795).putFloat(244, 50).putFloat(248, 203000).putFloat(276, .62f);
         data.putFloat(284, 83.123f).putFloat(288, lastLap).putFloat(292, currentLap);
         data.putFloat(296, raceTime).putShort(300, (short) lap);
         data.put(303, (byte) 255).put(307, (byte) 4).put(308, (byte) -128).putInt(327, 59);
@@ -62,6 +62,7 @@ public final class TelemetryCheck {
         byte[] data = dash(3, 300, 12, 87).array();
         Telemetry frame = Telemetry.decode(data, data.length);
         check(frame.racing && frame.lap == 3 && frame.track == 59 && frame.car == 30, "FM8 identity");
+        check(frame.carClass == 5 && frame.pi == 795 && Telemetry.decode(data,311).pi == 795, "class and PI");
         check(frame.speed == 180 && frame.power == 203 && frame.rpm == 6125, "speed/power/RPM");
         check(frame.lateral == 1 && frame.longitudinal == -2, "driver-load G units and signs");
         check(Math.abs(frame.totalG() - Math.sqrt(5)) < 0.00001, "planar total G");
@@ -91,7 +92,7 @@ public final class TelemetryCheck {
             System.arraycopy(data,0,fh,0,232);System.arraycopy(data,232,fh,244,79);
             fh[319]=11;
             Telemetry h=Telemetry.decode(fh,324,title);
-            check(h!=null && h.track==-title && h.car==title*10000000+30 && h.gear==255 && h.steering==-128,"FH identity, neutral, steering");
+            check(h!=null && h.carClass==5 && h.pi==795 && h.track==-title && h.car==title*10000000+30 && h.gear==255 && h.steering==-128,"FH identity, neutral, steering");
             check(h.speed==frame.speed && h.currentLap==frame.currentLap && h.wheels[0].temperature==frame.wheels[0].temperature
                 && Float.isNaN(h.wheels[0].wear) && h.throttle==255 && Telemetry.decode(data,331,title)==null,"FH dash offsets");
         }
@@ -611,6 +612,7 @@ public final class TelemetryCheck {
     }
 
     private static void verifyCareerFinish() {
+        verifyFinalWithoutNextLap();
         for (int endCounter : new int[]{4, 5}) {
             LapTracker tracker = new LapTracker();
             LapLog.Recorder recorder = new LapLog.Recorder();
@@ -670,7 +672,7 @@ public final class TelemetryCheck {
             byte[] result = dash(0, 0, 0, 20).putInt(0, 0).putInt(212, 0).putInt(327, 0).array();
             saved = tracker.finishPacket(Telemetry.decode(result, result.length), 0);
             check(saved != null && saved.number == 5 && !saved.estimated && saved.milliseconds == 20000
-                    && saved.car == 30 && saved.track == 59, "recover official result with reset clocks, counter and IDs");
+                    && saved.carClass == 5 && saved.pi == 795 && saved.car == 30 && saved.track == 59, "recover official result with reset clocks, counter and IDs");
             LapLog log = recorder.completed(saved);
             check(log != null && log.complete && log.values.length >= 390, "keep the final lap's driving log");
         }
@@ -722,6 +724,37 @@ public final class TelemetryCheck {
         saved = tracker.finishWithoutResult(0);
         check(saved != null && saved.number == 6 && saved.estimated && saved.milliseconds == 20000,
                 "estimate a lap crossing the learned timing line when the game stops reporting results");
+    }
+
+    private static void verifyFinalWithoutNextLap() {
+        LapTracker t = new LapTracker();
+        t.accept(frame(4,119.95f,19.95f,21),0);
+        Telemetry empty = frame(0,0,0,0);
+        check(t.settling(empty) && t.finishPacket(empty,0)==null, "retained car, blank results do not manufacture a time");
+        Telemetry result = frame(0,0,0,20);
+        LapTracker.Lap saved = t.finishPacket(result,0);
+        check(saved!=null && !saved.estimated && saved.number==5 && saved.milliseconds==20000
+                && t.finishPacket(result,1)==null, "racing flag retained, blank clocks then official final");
+        t.reset();
+        t.accept(frame(4,119.95f,19.95f,21),0);
+        t.accept(frame(4,120,20,20),0);
+        check(t.officialReady() && t.finishWithoutResult(0).number==5 && !t.officialReady(), "result without counter or silence");
+        check(t.accept(frame(5,120.1f,.1f,20),1)==null, "no duplicate when counter arrives");
+        t.reset();
+        t.accept(frame(4,119.95f,19.95f,21),0);
+        Telemetry bestOnly=Telemetry.decode(dash(4,120,0,21).putFloat(284,20).array(),331);
+        check(t.observeFinishReset(bestOnly) && t.officialReady() && !t.finishWithoutResult(0).estimated, "new best with matching clock");
+        t.reset();
+        t.accept(frame(4,119.95f,19.95f,21),0);
+        Telemetry changed=Telemetry.decode(dash(5,120,0,20).putInt(220,867).putInt(216,6).array(),331);
+        check(t.accept(changed,0).pi==795,"use the timed lap's PI, not next lap's");
+        t.reset();
+        t.accept(finishFrame(true,4,119.96f,19.96f,21,-2),0);
+        t.accept(finishFrame(true,5,120.04f,.04f,20,2),0);
+        t.accept(finishFrame(true,5,139.76f,19.76f,20,-12),0);
+        t.accept(finishFrame(true,5,140.24f,20.24f,20,12),0);
+        t.accept(finishFrame(true,5,143,23,20,150),0);
+        check(t.awaitingResult() && t.finishWithoutResult(0).milliseconds==20000,"post-race coast preserves crossing");
     }
 
     private static void verifySeparateFinishFields() {

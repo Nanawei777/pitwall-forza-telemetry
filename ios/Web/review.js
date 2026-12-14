@@ -57,7 +57,7 @@ function pickOther(){
  let list=records.filter(o=>o[0]!==l[0]&&l[1]>=0&&o[1]===l[1]&&o[6]&&o[7]);
  let body=r.ref?btn('移除对比',()=>openReview(l)):'';
  if(!l[7]||!list.length)body+='<p>需要同一布局的两圈完整采样。</p>';
- else for(const o of list)body+=btn(clock(o[4]/1000)+' · 第 '+o[3]+' 圈 · '+o[10],()=>openReview(l,o));
+ else for(const o of list)body+=btn(clock(o[4]/1000)+' · 第 '+o[3]+' 圈 · '+performanceLabel(o)+' · '+o[10],()=>openReview(l,o));
  dialog('同布局对比',body)
 }
 function chooseEdge(left){
@@ -103,7 +103,7 @@ function reviewPage(){
  s+='<div class="mini">'+esc(r.edit?'手动校准中':r.adjust?r.adjust.photo?'自定义俯视图':'手动对齐':r.base.label)+'</div><div class="plot"><canvas id="map"></canvas>'+(!r.edit?btn(r.focus==='map'?'收起':'放大',()=>{r.focus=r.focus?'':'map';render()},'chip'):'')+'</div>';
  if(!r.edit)s+='<div class="row equal">'+btn(r.play?'暂停':'播放',togglePlay,'chip play-lap')+btn(r.rate+'×',()=>{r.rate=r.rate===4?1:r.rate*2;render()},'chip')+btn('局部',()=>{r.follow=true;r.z=6;drawReview()},'chip')+btn('全图',()=>{pause();r.follow=false;r.z=1;r.x=r.y=0;drawReview()},'chip')+'</div>';
  s+='<input class="slider" type="range" id="scrub" min="0" max="'+(r.rows.length-1)+'" value="'+r.i+'"><div id="readout" class="reading"></div></section>';
- s+='<section class="charts"><div class="box stack"><h3>'+esc(l[9])+'</h3><p>'+esc(l[10])+'</p><div class="mini"><span class="accent">━ 给油</span>　┄ 滑行　<span style="color:'+red+'">━ 制动</span>　<span style="color:'+gold+'">● 滑移</span></div><p class="chart-help">双指缩放曲线 · 放大后左右拖动 · 轻点定位</p>';
+ s+='<section class="charts"><div class="box stack"><h3>'+esc(l[9])+'</h3><p><b class="grade">'+performanceLabel(l)+'</b> '+esc(l[10])+'</p><div class="mini"><span class="accent">━ 给油</span>　┄ 滑行　<span style="color:'+red+'">━ 制动</span>　<span style="color:'+gold+'">● 滑移</span></div><p class="chart-help">双指缩放曲线 · 放大后左右拖动 · 轻点定位</p>';
  if(r.ref){
   s+='<p style="color:'+cyan+'">虚线对比　'+clock(r.other[4]/1000)+' · 第 '+r.other[3]+' 圈</p><h3>估算损时 · 按位置</h3>';
   for(const a of r.losses)s+=btn(pedal(r.rows[a.start])+'   '+Math.round(r.axis[a.start])+'–'+Math.round(r.axis[a.end])+' m    +'+a.loss.toFixed(3)+' s',()=>{seek(a.start);r.follow=true;r.z=5;drawReview();$('.review').scrollTop=0});

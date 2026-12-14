@@ -24,7 +24,7 @@ final class LapStore extends SQLiteOpenHelper {
             "CREATE TABLE track_layouts (track INTEGER PRIMARY KEY, outline BLOB NOT NULL)";
 
     LapStore(Context context) {
-        super(context, "laps.db", null, 6);
+        super(context, "laps.db", null, 7);
     }
 
     @Override public void onCreate(SQLiteDatabase database) {
@@ -33,13 +33,13 @@ final class LapStore extends SQLiteOpenHelper {
                 + " recorded_at INTEGER NOT NULL,"
                 + " sample_count INTEGER NOT NULL DEFAULT 0,"
                 + " complete_log INTEGER NOT NULL DEFAULT 0, log BLOB,"
-                + " estimated INTEGER NOT NULL DEFAULT 0)");
+                + " estimated INTEGER NOT NULL DEFAULT 0, car_class INTEGER, pi INTEGER)");
         database.execSQL(CREATE_RECORD_INDEX);
         database.execSQL(CREATE_TRACK_LAYOUTS);
     }
 
     @Override public void onUpgrade(SQLiteDatabase database, int from, int to) {
-        if (from < 1 || from >= to || to != 6) {
+        if (from < 1 || from >= to || to != 7) {
             throw new IllegalStateException("Unknown lap database version " + from);
         }
         if (from < 2) database.execSQL(CREATE_RECORD_INDEX);
@@ -50,6 +50,10 @@ final class LapStore extends SQLiteOpenHelper {
         }
         if (from < 4) database.execSQL(CREATE_TRACK_LAYOUTS);
         if (from < 6) database.execSQL("ALTER TABLE laps ADD COLUMN estimated INTEGER NOT NULL DEFAULT 0");
+        if (from < 7) {
+            database.execSQL("ALTER TABLE laps ADD COLUMN car_class INTEGER");
+            database.execSQL("ALTER TABLE laps ADD COLUMN pi INTEGER");
+        }
     }
 
     LapTracker.Lap save(LapTracker.Lap lap, LapLog log) throws IOException {
@@ -58,6 +62,8 @@ final class LapStore extends SQLiteOpenHelper {
         values.put("duration", lap.milliseconds);
         values.put("track", lap.track);
         values.put("car", lap.car);
+        if (lap.carClass >= 0) values.put("car_class", lap.carClass);
+        if (lap.pi > 0) values.put("pi", lap.pi);
         values.put("recorded_at", lap.recordedAt);
         values.put("estimated", lap.estimated ? 1 : 0);
         if (log != null) {
@@ -67,7 +73,7 @@ final class LapStore extends SQLiteOpenHelper {
         }
         long id = getWritableDatabase().insertOrThrow("laps", null, values);
         return new LapTracker.Lap(lap.number, lap.milliseconds, lap.track, lap.car, lap.recordedAt,
-                id, log == null ? 0 : log.values.length, log != null && log.complete, lap.estimated);
+                id, log == null ? 0 : log.values.length, log != null && log.complete, lap.estimated, lap.carClass, lap.pi);
     }
 
     LapLog loadLog(LapTracker.Lap lap) throws IOException {
@@ -114,19 +120,19 @@ final class LapStore extends SQLiteOpenHelper {
     }
 
     List<LapTracker.Lap> boundaryLaps(int track) {
-        return queryLaps("SELECT lap, duration, track, car, recorded_at, id, sample_count, complete_log, estimated"
+        return queryLaps("SELECT lap, duration, track, car, recorded_at, id, sample_count, complete_log, estimated, car_class, pi"
                         + " FROM laps WHERE track = ? AND complete_log = 1 AND sample_count > 0 ORDER BY id DESC",
                 new String[]{Integer.toString(track)});
     }
 
     List<LapTracker.Lap> alignmentLaps(int track, long selectedId) {
-        return queryLaps("SELECT lap, duration, track, car, recorded_at, id, sample_count, complete_log, estimated"
+        return queryLaps("SELECT lap, duration, track, car, recorded_at, id, sample_count, complete_log, estimated, car_class, pi"
                         + " FROM laps WHERE track = ? AND id <> ? AND sample_count >= 30 ORDER BY id DESC LIMIT 12",
                 new String[]{Integer.toString(track), Long.toString(selectedId)});
     }
 
     List<LapTracker.Lap> comparisons(LapTracker.Lap lap) {
-        String sql = "SELECT lap, duration, track, car, recorded_at, id, sample_count, complete_log, estimated"
+        String sql = "SELECT lap, duration, track, car, recorded_at, id, sample_count, complete_log, estimated, car_class, pi"
                 + " FROM laps WHERE track = ? AND id <> ? AND complete_log = 1"
                 + " ORDER BY (car = ?) DESC, duration, id";
         return queryLaps(sql, new String[]{Integer.toString(lap.track), Long.toString(lap.id),
@@ -140,12 +146,12 @@ final class LapStore extends SQLiteOpenHelper {
         // Resolve equal times to the earliest saved lap. The index lets SQLite
         // find that row for each track layout and car without scanning its history.
         String query = fastest
-                ? "SELECT p.lap, p.duration, p.track, p.car, p.recorded_at, p.id, p.sample_count, p.complete_log, p.estimated FROM"
+                ? "SELECT p.lap, p.duration, p.track, p.car, p.recorded_at, p.id, p.sample_count, p.complete_log, p.estimated, p.car_class, p.pi FROM"
                     + " (SELECT DISTINCT track, car FROM laps WHERE " + selection + ") pairs"
                     + " JOIN laps p ON p.id = (SELECT id FROM laps WHERE track = pairs.track"
                     + " AND car = pairs.car AND duration > 0 AND estimated = 0 ORDER BY duration, id LIMIT 1)"
                     + " ORDER BY p.track, p.duration, p.id LIMIT ?"
-                : "SELECT lap, duration, track, car, recorded_at, id, sample_count, complete_log, estimated"
+                : "SELECT lap, duration, track, car, recorded_at, id, sample_count, complete_log, estimated, car_class, pi"
                     + " FROM laps WHERE " + selection
                     + " ORDER BY id DESC LIMIT ?";
 
@@ -158,7 +164,8 @@ final class LapStore extends SQLiteOpenHelper {
             while (rows.moveToNext()) {
                 result.add(new LapTracker.Lap(rows.getInt(0), rows.getLong(1),
                         rows.getInt(2), rows.getInt(3), rows.getLong(4), rows.getLong(5),
-                        rows.getInt(6), rows.getInt(7) != 0, rows.getInt(8) != 0));
+                        rows.getInt(6), rows.getInt(7) != 0, rows.getInt(8) != 0,
+                        rows.isNull(9) ? -1 : rows.getInt(9), rows.isNull(10) ? -1 : rows.getInt(10)));
             }
         }
         return result;
@@ -205,7 +212,7 @@ final class LapStore extends SQLiteOpenHelper {
         // During confirmation a rewind can remove the highest row and SQLite can reuse
         // its ID for the replacement lap. Only the exact previewed rows may be touched.
         List<LapTracker.Lap> candidates = queryLaps("SELECT lap, duration, track, car, recorded_at, id,"
-                + " sample_count, complete_log, estimated FROM laps WHERE " + selection, null);
+                + " sample_count, complete_log, estimated, car_class, pi FROM laps WHERE " + selection, null);
         return new CleanupPlan(action, selection, candidates);
     }
 

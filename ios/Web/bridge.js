@@ -57,7 +57,7 @@ function discard(ids,onlyLogs){
 }
 const recorder=D.recorder({config:prefs,save(e,estimated){
  const id=++sequence,rows=prefs.record_details?e.rows:[];
- const l=[id,e.track,e.car,e.no,Math.round(e.time*1000),Date.now(),rows.length,e.complete,estimated,track(e.track),car(e.car)];
+ const l=[id,e.track,e.car,e.no,Math.round(e.time*1000),Date.now(),rows.length,e.complete,estimated,track(e.track),car(e.car),e.carClass,e.pi];
  if(!commit([l,...laps]))return null;
  if(rows.length)storeLog(id,rows).then(ok=>{if(!ok){warn('驾驶日志写入失败，已保留圈速');discard(new Set([id]),true)}});
  return id

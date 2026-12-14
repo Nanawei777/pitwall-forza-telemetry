@@ -28,6 +28,7 @@ final class DriveState implements Receiver.Listener {
     private Telemetry latest;
     private long lastSeen = -1, lastFrameAt = -1, lastSample = -1, invalidAt = -1, demoStart;
     private int invalidSize, revision;
+    private long waitingSince = -1;
     private String socketError;
     private boolean listening, raceActive, demo, record, recordDetails;
     private boolean storageError;
@@ -85,6 +86,7 @@ final class DriveState implements Receiver.Listener {
     }
 
     private void resetRecording() {
+        waitingSince = -1;
         tracker.reset();
         lapRecorder.reset();
         sessionLaps.clear();
@@ -112,7 +114,7 @@ final class DriveState implements Receiver.Listener {
             return;
         }
         boolean wasSlipping = currentSlip();
-        if (LapTracker.resultPacket(frame)) {
+        if (LapTracker.resultPacket(frame) || (record && tracker.settling(frame))) {
             lastSeen = now;
             raceActive = false;
             if (wasSlipping) onSlipChanged.run();
@@ -125,7 +127,8 @@ final class DriveState implements Receiver.Listener {
         }
 
         if (record && tracker.observeFinishReset(frame)) {
-            finishAfterSilence(now);
+            if (tracker.officialReady()) finishPendingLap();
+            else finishAfterSilence(now);
             return;
         }
         boolean continuous = raceActive && now - lastSeen < LIVE_TIMEOUT_MS;
@@ -161,6 +164,11 @@ final class DriveState implements Receiver.Listener {
         LapTracker.Lap lap = tracker.accept(frame, System.currentTimeMillis());
         LapLog log = recordDetails ? lapRecorder.accept(frame, lap, !continuous) : null;
         saveLap(lap, log);
+        if (tracker.officialReady()) finishPendingLap();
+        // Post-race autopilot may keep transmitting forever, without a new lap.
+        if (!tracker.awaitingResult()) waitingSince = -1;
+        else if (waitingSince < 0) waitingSince = now;
+        else if (now - waitingSince >= LapTracker.END_PACKET_TIMEOUT_MS) finishPendingLap();
     }
 
     @Override public synchronized void onIdle(Receiver source) {
@@ -173,6 +181,7 @@ final class DriveState implements Receiver.Listener {
     }
 
     private void finishPendingLap() {
+        waitingSince = -1;
         if (!record) return;
         LapTracker.Lap finished = tracker.finishWithoutResult(System.currentTimeMillis());
         saveLap(finished, recordDetails ? lapRecorder.completed(finished) : null);
@@ -203,6 +212,7 @@ final class DriveState implements Receiver.Listener {
             }
         }
         tracker.rewind(frame);
+        waitingSince = -1;
         if (recordDetails) lapRecorder.rewind(frame, restored);
     }
 

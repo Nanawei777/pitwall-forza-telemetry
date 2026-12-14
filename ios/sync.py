@@ -1,4 +1,4 @@
-"""Sync the Android 2.9.4 dashboard. Use --private only for an isolated local build."""
+"""Sync the Android 2.9.5 dashboard. Use --private only for an isolated local build."""
 from pathlib import Path
 import shutil, math, json, gzip, struct, base64, sys
 dest=Path(__file__).resolve().parent/'Web'
@@ -24,13 +24,14 @@ copy('index.html',('initial-scale=1','viewport-fit=cover,initial-scale=1'),
     ('<title>','<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#090e14"><title>'),
     ('<script src="layout.js">','<script src="catalog.js"></script><script src="telemetry.js"></script><script src="bridge.js"></script><script src="layout.js">'))
 copy('layout.js')
+copy('redline.js')
 copy('motorsport.js')
 copy('instruments.js',("carImg.src='car-top-'+id+'?v='+ ++lastPhoto;carImg.onload=paintBoard;","carImg.onload=paintBoard;carImg.src=Pit.image('car',id);"))
 copy('appearance.js',('url("background-\'+bg.id+\'")','url("\'+Pit.image("background",bg.id)+\'")'))
 copy('review.js',("r.image.src='aerial-'+r.lap[1]+'?v='+Date.now()","r.image.src=Pit.image('aerial',r.lap[1])"),
      ('function openReview(l,ref=null){','async function openReview(l,ref=null){\n const before=review;await Pit.load(l[0],ref&&ref[0]);if(tab!==1||review!==before)return;'),
      ("()=>{\n   if(!Pit.calibrate","async()=>{\n   await Pit.load(left[0],l[0]);if(review!==r)return;\n   if(!Pit.calibrate"))
-copy('app.js',('ANDROID　2.9.4','iOS　2.9.4'),
+copy('app.js',('ANDROID　2.9.5','iOS　2.9.5'),
     ("btn('接收端口　'", "(Pit.native?btn('接收端口　'"),
     ("})+'<p>1　手机与 PC", "}) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC"),
     ("把目标 IP 和端口填成上面的值。","把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。"),

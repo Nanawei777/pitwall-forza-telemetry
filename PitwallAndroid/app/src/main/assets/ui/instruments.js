@@ -61,7 +61,7 @@ function meter(c,x,y,w,h,f,color,count=1){
   if(finite(f))box(c,x+u*i,y,(u-gap)*clamp(f*count-i,0,1),h,color)
  }
 }
-function rpmRatio(v){return finite(v[2])&&v[15]>0?v[2]/v[15]:NaN}
+function rpmRatio(v){return finite(v[2])?v[2]/tachScale(v):NaN}
 function renderTile(el,id,d,large){
  const ctx=context(el);if(!ctx)return;
  const {c,w,h}=ctx,m=modules[id],opt=d.looks[id]||[],[primary,accent]=paintColors(d,opt[2]),variant=opt[0]||0;
@@ -71,16 +71,18 @@ function renderTile(el,id,d,large){
  m.draw({c,w,h,pad,font,primary,accent,v,variant,caption,m,d,large,clear:(opt[1]||d.skin)==='CLEAR'});
 }
 function vehicle({c,w,h,pad:p,font:f,accent:a,v,variant:t,d}){
- const engine=d.flags.engine!==false,fast=d.flags.speed!==false,load=rpmRatio(v),rpmColor=load>.925?red:a;
+ const engine=d.flags.engine!==false,fast=d.flags.speed!==false,load=rpmRatio(v),rpmColor=atLine(v)?red:a;
  const top=h*.18,bottom=h*.8,mid=h*.5;
  text(c,frame[5]||'等待赛道数据',p,h*.066,Math.min(f,h*.09),muted,'left',w-2*p);
  text(c,frame[6]||'等待车辆数据',p,h*.15,Math.min(f,h*.09),white,'left',w-2*p);
  if(engine&&t===1){
   const r=Math.min(w*.44,h*.49),cx=w/2,cy=h*.73;
   arc(c,cx,cy,r,Math.PI,Math.PI*2,'#ffffff28',r*.088);
+  const start=redStart(v);
+  if(finite(start))arc(c,cx,cy,r,Math.PI*(1+start),Math.PI*2,red,r*.088);
   if(finite(load))arc(c,cx,cy,r,Math.PI,Math.PI*(1+clamp(load,0,1)),rpmColor,r*.088);
-  for(let i=0;i<=32;i++){let b=Math.PI*(1+i/32);line(c,cx+Math.cos(b)*r*.91,cy+Math.sin(b)*r*.91,cx+Math.cos(b)*r*(i%4?.87:.8),cy+Math.sin(b)*r*(i%4?.87:.8),i>=30?red:muted)}
- }else if(engine)meter(c,p,h*.235,w-2*p,Math.max(3,h*.055),load,rpmColor,t===2?30:1);
+  for(let i=0;i<=32;i++){let b=Math.PI*(1+i/32);line(c,cx+Math.cos(b)*r*.91,cy+Math.sin(b)*r*.91,cx+Math.cos(b)*r*(i%4?.87:.8),cy+Math.sin(b)*r*(i%4?.87:.8),i/32>=start?red:muted)}
+ }else if(engine)tachBar(c,p,h*.235,w-2*p,Math.max(3,h*.055),v,a,t===2?30:1);
  if(fast){
   let k=t===1?Math.min(w*.13,h*.19):Math.min(w*.23,h*.34),y=t===1?h*.564:mid;
   const x=t===1?w*.43:w*.33,g=t===1?w*.645:w*.79;
@@ -173,15 +175,15 @@ function timing({c,w,h,pad:p,accent:a,v,variant:t}){
  })
 }
 function lights({c,w,h,v,variant:t,accent:a}){
- const r=rpmRatio(v),n=16;
+ const r=signalFresh&&finite(v[2])?v[2]/shiftTarget(v):NaN,n=16;
  for(let i=0;i<n;i++){
-  let u=t===2?Math.min(i,n-1-i)/7:i/15,col=r>=.55+.41*u?(u>=.9?red:u>=.65?gold:a):'#ffffff18';
+  let u=t===2?Math.min(i,n-1-i)/7:i/15,col=r>=1?red:r>=.57+.43*u&&u<1?(u>=.68?gold:a):'#ffffff18';
   if(t===1){let s=Math.min(h*.82,w/n*.84);box(c,(i+.5)*w/n-s/2,(h-s)/2,s,s,col,s)}
   else box(c,i*w/n,h*.13,w/n-2,h*.74,col,2)
  }
 }
 function metric({c,w,h,accent:a,v,variant:t,m,pad:p}){
- let i=m.channel,gauge=[2,5,6,7].includes(i),color=i===7?red:a,value=fmt(i,v[i]),label=(i===8&&frame[1]?'转向已冻结':m.name)+([' · km/h','',' · RPM',' · kW',' · N·m'][i]||'');
+ let i=m.channel,gauge=[2,5,6,7].includes(i),color=i===7||i===2&&atLine(v)?red:a,value=fmt(i,v[i]),label=(i===8&&frame[1]?'转向已冻结':m.name)+([' · km/h','',' · RPM',' · kW',' · N·m'][i]||'');
  let f=Math.min(h*.2,w*.115,20),big=Math.min(h*.56,w*(i>=12?.18:.36)),ratio=i===2?rpmRatio(v):v[i];
  if(!gauge&&t===1){
   text(c,label,p,h*.5,f,white,'left',w*.37);text(c,value,w-p,h*.5,big,color,'right',w*.52);return
@@ -190,11 +192,13 @@ function metric({c,w,h,accent:a,v,variant:t,m,pad:p}){
  if(t===2&&gauge){
   let r=Math.min(h*.53,w*.41);
   arc(c,w/2,h*.88,r,Math.PI,Math.PI*2,'#ffffff22',r*.12);
+  if(i===2&&finite(redStart(v)))arc(c,w/2,h*.88,r,Math.PI*(1+redStart(v)),Math.PI*2,red,r*.12);
   if(finite(ratio))arc(c,w/2,h*.88,r,Math.PI,Math.PI*(1+clamp(ratio,0,1)),color,r*.12);
   text(c,value,w/2,h*.72,r*.44,white,'center',r*1.52);return
  }
  text(c,value,w/2,t?h*.49:h*.61,big*(t?.73:1),color,'center',w*.9);
- if(t===1)meter(c,p,h*.8,w-2*p,h*.115,ratio,color,20);
+ if(t===1&&i===2)tachBar(c,p,h*.8,w-2*p,h*.115,v,a,20);
+ else if(t===1)meter(c,p,h*.8,w-2*p,h*.115,ratio,color,20);
  if(t===2){
   let points=historyData.map(q=>q.v[i]),vs=points.filter(finite),lo=Math.min(...vs),hi=Math.max(...vs);
   const y=n=>h*(.94-.21*(n-lo)/(hi-lo||1)),x=n=>p+n*(w-2*p)/Math.max(1,points.length-1);

@@ -14,7 +14,8 @@ function decode(bytes,game=0){
  const v=[f(244)*3.6,b(307)===11?255:b(307),f(16),f(248)/1000,f(252),fraction(f(276)),b(303)/255,b(304)/255,steer/(steer<0?128:127),
           lat,lon,Math.hypot(lat,lon),f(292),f(288),f(284),f(8),d.getUint16(offset(300),true)+1,b(302),ext?i(327):fh?-game:-1];
  const tires=[0,4,8,12].map(k=>[(f(256+k)-32)/1.8,ext?1-fraction(f(311+k)):NaN,f(180+k),fraction(f(68+k)),+!!i(116+k)]);
- return {on:i(0)===1,stamp:d.getUint32(4,true),car:fh&&i(212)>0?(i(212)<10000000?game*10000000+i(212):-1):i(212),v,tires,xyz:[f(232),f(236),f(240)],dist:f(280),race:f(296)}
+ const pi=i(220)>0&&i(220)<=999?i(220):-1,grade=i(216);
+ return {carClass:grade>=0&&grade<=8&&(grade!==0||pi>0)?grade:-1,pi,on:i(0)===1,stamp:d.getUint32(4,true),car:fh&&i(212)>0?(i(212)<10000000?game*10000000+i(212):-1):i(212),v,tires,xyz:[f(232),f(236),f(240)],dist:f(280),race:f(296)}
 }
 function row(p,gap=false){
  const v=p.v,group=n=>p.tires.map(w=>w[n]);
@@ -60,28 +61,35 @@ function demo(t){
   tires:[0,1,2,3].map(i=>[83+5*i+4*s,.93-i*.02,Math.abs(s)*(.74+i*.094),.45+.15*z,+(i===0&&s>.9)])}
 }
 function recorder(io){
- let last=null,held=false,seen=0,pending=null,cross=[],log=[],partial=true,started=false;
- function clear(){last=null;held=false;pending=null;log=[];cross=[];partial=true;started=false}
+ let last=null,held=false,seen=0,pending=null,cross=[],log=[],partial=true,started=false,sealed=false,known=0;
+ function clear(){sealed=false;known=0;last=null;held=false;pending=null;log=[];cross=[];partial=true;started=false}
  function finish(p,official){
   if(!io.config.record||!p||!(p.v[12]>1))return;
   const seconds=official>1&&Math.abs(official-p.v[12])<5?official:p.v[12];
-  const entry={no:p.v[16],car:p.car,track:p.v[18],rows:log,complete:started&&!partial&&log.length>10,time:seconds};
+  const entry={no:p.v[16],car:p.car,carClass:p.carClass,pi:p.pi,track:p.v[18],rows:log,complete:started&&!partial&&log.length>10,time:seconds};
   entry.id=io.save(entry,seconds!==official);
   cross.push(entry);
   if(cross.length>8)cross.shift();
   pending=seconds!==official?entry:null
  }
  function ingest(p,now){
-  const v=p.v,old=last&&last.v,stopped=!p.on||p.car<=0&&v[18]<=0&&v[16]===1&&v[12]===0&&p.race===0;
-  if(pending&&v[13]>1&&Math.abs(v[13]-pending.time)<4&&(p.car<=0||p.car===pending.car)){
+  const v=p.v,old=last&&last.v;
+  const compatible=last&&(p.car<=0||p.car===last.car)&&(v[18]<=0||v[18]===old[18]);
+  const cleared=compatible&&old[12]>1.5&&v[12]===0&&p.race===0;
+  const stopped=!p.on||cleared||p.car<=0&&v[18]<=0&&v[16]===1&&v[12]===0&&p.race===0;
+  const official=compatible&&old[12]>1.5&&now-seen<5000&&
+   (v[16]===1||v[16]===old[16]||v[16]===old[16]+1)&&
+   (p.race===0||p.race>=last.race&&p.race-last.race<=5)&&
+   (v[13]>1.5&&v[13]!==known&&Math.abs(v[13]-old[12])<1.5?v[13]:
+    v[14]>1.5&&(old[14]===0||v[14]<old[14])&&Math.abs(v[14]-old[12])<.55?v[14]:0);
+  if(pending&&v[13]>1&&v[13]!==known&&Math.abs(v[13]-pending.time)<4&&(p.car<=0||p.car===pending.car)&&(v[18]<=0||v[18]===pending.track)){
    io.official(pending.id,v[13]);pending=null
   }
   if(stopped){
-   if(last&&!held&&now-seen<5000&&(p.car<=0||p.car===last.car)&&
+   if(compatible&&!sealed&&now-seen<5000&&
       (v[16]===1||v[16]===old[16]||v[16]===old[16]+1)){
-    const result=v[13]>1&&v[13]!==old[13]&&Math.abs(v[13]-old[12])<4;
-    const crossed=v[16]===old[16]+1||v[12]===0&&old[12]>5&&p.race>0&&p.race>=last.race;
-    if(result||crossed){finish(last,result?v[13]:0);last=null;log=[];partial=true;started=false}
+    const crossed=v[16]===old[16]+1;
+    if(official||crossed){finish(last,official||0);sealed=true;log=[];partial=true;started=false}
    }
    held=true;return false
   }
@@ -89,7 +97,12 @@ function recorder(io){
   if(last&&(p.car!==last.car||v[18]!==old[18]||(p.race<1&&last.race>5&&v[16]===1&&v[12]<1)))clear();
   if(last){
    const dn=v[16]-old[16],dt=v[12]-old[12];
+   if(sealed&&dn===0&&p.race>=last.race){held=true;return false}
+   if(!sealed&&dn===0&&official&&p.race>=last.race){
+    finish(last,official);sealed=true;log=[];partial=true;started=false;held=true;return false
+   }
    if(dn<0||dt<-.15&&p.race<last.race-.05){
+    sealed=false;known=v[13]>0?v[13]:0;
     while(cross.length&&cross[cross.length-1].no>=v[16]){
      const e=cross.pop();io.remove(e.id);
      if(e.no===v[16]){log=e.rows;partial=!e.complete;started=e.complete}
@@ -97,16 +110,20 @@ function recorder(io){
     pending=null;
     log=log.filter(r=>r[0]<v[12]-.001);
     if(!log.length&&v[12]>1)partial=true
-   }else if(dn===1||dn===0&&dt < -3&&v[12]<1.5&&p.race>=last.race){
-    if(old[12]>1.5)finish(last,v[13]);
+   }else if(dn===0&&dt < -3&&v[12]<1.5&&p.race>=last.race){
+    held=true;return false
+   }else if(dn===1){
+    if(!sealed&&old[12]>1.5)finish(last,v[13]);
+    sealed=false;
     log=[];partial=v[12]>1.1;started=!partial
-   }else if(dn>1){log=[];partial=true;started=false}
+   }else if(dn>1){sealed=false;log=[];partial=true;started=false}
   }else{started=v[12]<1.1;partial=!started}
   const prev=log[log.length-1],step=prev?v[12]-prev[0]:0;
   const gap=!!prev&&(step>.8||(!held&&now-seen>1600&&step>.2));
   if(gap)partial=true;
   if(io.config.record&&io.config.record_details&&(!prev||step>=.047)&&log.length<14000)log.push(row(p,gap));
   if(!io.config.record_details||!io.config.record||log.length>=14000)partial=true;
+  if(v[13]>0)known=v[13];
   last=p;held=false;seen=now;return true
  }
  return {ingest,clear}

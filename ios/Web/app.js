@@ -74,10 +74,12 @@ function render(keepSheet=false){
 let drawPending=false;
 function requestPaint(){if(!drawPending){drawPending=true;requestAnimationFrame(()=>{drawPending=false;paintBoard()})}}
 function redraw(){paintBoard();if(review)drawReview()}
-function update(){
+function update(sync=false){
  let status=$('#status');
  if(status){status.classList.toggle('hold',frame[1]);let html='● '+esc(frame[0])+'<small>'+(frame[2]?'轻点退出演示':esc(ip.split(' ')[0])+':'+(options.port||5300))+'</small>';if(status.innerHTML!==html)status.innerHTML=html}
- $('#warning').className=tab===0&&!draft&&frame[3]&&!frame[1]&&options.slip_glow!==false?'flash':'';
+ const wasFresh=signalFresh;
+ syncSignal(performance.now());
+ $('#warning').classList.toggle('flash',!!(tab===0&&!draft&&frame[3]&&!frame[1]&&options.slip_glow!==false));
  if($('#connect'))$('#connect').hidden=!!frame[9]||frame[2];
  const feed=$('#feed');
  if(feed){
@@ -86,8 +88,8 @@ function update(){
  }
  if(!tab){
   changeCar(frame[7]||-1);
-  const key=[frame[8],frame[7],frame[1],frame[2],frame[9]&&frame[9][8]].join('/');
-  if(lastDraw!==key){requestPaint();lastDraw=key}
+  const key=[frame[8],frame[7],frame[1],frame[2],frame[9]&&frame[9][8],frame[9]&&frame[9][2],frame[9]&&frame[9][15]].join('/');
+  if(lastDraw!==key||wasFresh!==signalFresh){if(sync)paintBoard();else requestPaint();lastDraw=key}
  }
  if(tab===1&&!review&&modal.hidden&&frame[4]!==lastRevision){lastRevision=frame[4];refreshList()}
 }
@@ -96,7 +98,7 @@ function dashboard(){
  let top='';
  if(draft){
   top='<div class="tools">'+btn('方案',profiles)+btn('＋ 模块',()=>library(),'primary')+btn('布局',presetDialog)+btn('配色背景',appearance)+btn('清空',()=>confirmBox('清空当前方案？','将移除横屏和竖屏的全部模块，保存前可以撤销。',()=>{remember();d.wide={};d.tall={};render()}))+btn('撤销',()=>{if(undo.length){draft=undo.pop();render()}else note('暂无修改')})+btn('取消',()=>endEdit(false))+btn('保存',()=>endEdit(true),'primary')+'</div><div class="mini">'+esc(d.name)+'　/　点按编辑 · 拖动互换 · 右下角缩放</div>'
- }else if(zoom!=null)top='<div class="row">'+btn('‹ 返回',goBack)+'<h3>'+esc(typeof zoom==='number'?wheels[zoom]:modules[zoom].name)+'</h3></div>';
+ }else if(zoom!=null)top='<div class="row">'+btn('‹ 返回',goBack)+'<h3 class="grow zoom-title">'+esc(typeof zoom==='number'?wheels[zoom]:modules[zoom].name)+'</h3>'+(engineTiles.includes(zoom)?btn('红线',chooseLine,'quick-line').replace('<button','<button id="quickLine"'):'')+'</div>';
  else if(!full)top='<div class="row" id="connect"><p class="grow">等待游戏数据 · '+games[options.game||0]+'</p>'+btn('连接设置',()=>go(2))+btn('试用演示',()=>demo(true),'primary')+'</div>';
  const ids=zoom==null?Object.keys(d[orient]):[zoom];
  if(!ids.length&&!draft)return top+'<div class="grow stack"><p>当前方案为空，在设置中添加模块。</p>'+btn('前往设置',()=>go(2))+'</div>';
@@ -278,6 +280,8 @@ function settings(){
  const mode=btn('更换游戏　·　'+games[game],chooseGame,'primary')+
  (game?'<p>324 字节 · 自由漫游可用实时仪表。有效计时圈保存时间和可用轨迹。无计时或越线信息时不生成圈速。赛道编号、胎耗、自动底图和跨圈排名不支持。车辆按编号显示。</p>'+(game===6?'<p>地平线 6 建议避开 5200–5300，收发两端可改用 5301。</p>':''):'<p>支持 331 和 311 字节 Dash</p>');
  let s='<div class="scroll settings"><div><div class="box stack"><div class="row"><h3 class="grow">仪表外观</h3><small>'+esc(design().name)+'</small></div>'+btn('编辑仪表',()=>{draft=clone(book);tab=0;render()},'primary')+btn('应用配色　·　'+(book.colors?'自定义':palettes[book.theme][0]),appPalette,'app-colors')+'<div class="row equal">'+btn('导入当前车型顶视图',()=>frame[7]>0?Pit.media('car',frame[7]):note('接入车辆后再导入'))+btn('恢复默认车图',chooseCarReset)+'</div></div><div class="box stack"><h3>提醒与记录</h3>';
+ s+=btn('换挡红线',chooseLine,'line-setting').replace('>换挡红线<','>换挡红线 <span id="shiftSetting"></span> ›<')+
+ '<div class="row line"><span class="grow">红线闪红光</span>'+btn('',()=>{options.shift_glow=!options.shift_glow;Pit.option('shift_glow',+options.shift_glow);render()},'switch '+(options.shift_glow?'on':'')).replace('<button','<button id="shiftToggle" aria-label="红线闪红光" role="switch" aria-checked="'+!!options.shift_glow+'"')+'</div>';
  const labels={slip_glow:'滑移边缘黄光',record:'自动保存完成圈',record_details:'详细驾驶日志'};
  for(const k in labels)s+='<div class="row line"><span class="grow">'+labels[k]+'</span>'+btn('',()=>{options[k]=options[k]===false;Pit.option(k,+options[k]);render()},'switch '+(options[k]===false?'':'on'))+'</div>';
  s+='<p>黄光表示综合滑移超过 1，不能据此判断 ABS。</p></div></div><div><div class="box stack"><div class="row"><h3 class="grow">游戏连接</h3><small>UDP  /  DASH</small></div>'+mode+'<strong class="big accent" id="ip">'+esc(ip)+'</strong>'+(Pit.native?btn('接收端口　'+(options.port||5300)+'　·　更改',()=>{
@@ -285,7 +289,7 @@ function settings(){
    let n=Number($('#port').value);if(!Number.isInteger(n)||n<1||n>65535)return note('端口应为 1–65535');
    options.port=n;Pit.option('port',n);render();note('端口已更新')
   },'primary'))
- }) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC 或 Xbox 接入同一局域网。<br>2　在游戏的「游戏玩法与 HUD」打开 Data Out，把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。<br>3　'+(game?'保持应用在前台，开始驾驶。':'选择 Dash / Car Dash，保持应用在前台，进入赛道。')+'</p>'+btn(frame[2]?'退出演示，接收游戏数据':'试用演示数据',()=>demo(!frame[2]))+'</div>'+(game?'<div class="box stack"><h3>赛道标定</h3><p>不支持 · 游戏未提供布局编号</p></div>':'<div class="box stack"><h3>赛道标定</h3><p>在驾驶日志内选同方向的左右沿边圈。导出包含本机与随包个人标定。</p>'+btn('导出赛道标定包',()=>Pit.media('export',0))+'</div>')+'<p class="mini">PITWALL　 /　iOS　2.9.4　·　37</p></div></div>';
+ }) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC 或 Xbox 接入同一局域网。<br>2　在游戏的「游戏玩法与 HUD」打开 Data Out，把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。<br>3　'+(game?'保持应用在前台，开始驾驶。':'选择 Dash / Car Dash，保持应用在前台，进入赛道。')+'</p>'+btn(frame[2]?'退出演示，接收游戏数据':'试用演示数据',()=>demo(!frame[2]))+'</div>'+(game?'<div class="box stack"><h3>赛道标定</h3><p>不支持 · 游戏未提供布局编号</p></div>':'<div class="box stack"><h3>赛道标定</h3><p>在驾驶日志内选同方向的左右沿边圈。导出包含本机与随包个人标定。</p>'+btn('导出赛道标定包',()=>Pit.media('export',0))+'</div>')+'<p class="mini">PITWALL　 /　iOS　2.9.5　·　37</p></div></div>';
  return s
 }
 function carPhotoMenu(){
@@ -331,6 +335,7 @@ function rememberList(){
 function restoreList(list){
  list.dataset.scope=listKey();
  if(!bookmark||bookmark.key!==list.dataset.scope)return;
+ if(bookmark.top<=1){list.scrollTop=0;return}
  const el=bookmark.id&&list.querySelector('[data-lap="'+bookmark.id+'"]');
  list.scrollTop=el?list.scrollTop+el.getBoundingClientRect().top-list.getBoundingClientRect().top-bookmark.dy:bookmark.top
 }
@@ -339,6 +344,16 @@ const activeGame=()=>[5,6].includes(options.game)?options.game:0;
 // Old Motorsport logs can have unknown layout -1. Only -5 and -6 identify Horizon.
 const lapGame=l=>l[1]===-5?5:l[1]===-6?6:0;
 let historyGame=activeGame(),records=[],filters=[[],[]],fast=false,selecting=false,selected=new Set();
+function performanceLabel(l){
+ const pi=l[12],grade=l[11],game=lapGame(l);
+ const classes=game===5?['D','C','B','A','S1','S2','X']:game===6?['D','C','B','A','S1','S2','R','X']:['E','D','C','B','A','S','R','P','X'];
+ if(Number.isInteger(pi)&&pi>0&&pi<=999){
+  // The class enum is different across titles. Use the title's PI bands to label a recorded score.
+  const limits=game===5?[500,600,700,800,900,998,999]:game===6?[400,500,600,700,800,900,998,999]:[300,400,500,600,700,800,900,998,999];
+  return classes[limits.findIndex(n=>pi<=n)]+' '+pi
+ }
+ return Number.isInteger(grade)&&grade>=0&&classes[grade]?classes[grade]+' · PI —':'等级 —'
+}
 function inHistoryGame(l){return frame[2]||historyGame===-1||lapGame(l)===historyGame}
 function inHistoryScope(l){return inHistoryGame(l)&&filters.every((arr,i)=>!arr.length||arr.includes(l[i+1]))}
 function resetFilters(game=activeGame()){
@@ -406,7 +421,7 @@ function refreshList(){
  list.innerHTML=shown.length?'':'<p class="box">'+(frame[2]?'演示':gameTitle())+' · 暂无符合条件的记录。</p>';
  for(const l of shown){
   let el=document.createElement('button');el.className='entry';el.dataset.lap=String(l[0]);
-  el.innerHTML='<div class="row"><strong class="grow">'+(selecting?(selected.has(l[0])?'☑  ':'☐  '):'')+(l[8]?'估算 ':'')+clock(l[4]/1000)+'</strong><small>第 '+l[3]+' 圈　'+(l[6]?l[7]?'驾驶日志 ›':'部分采样 ›':'无日志')+'</small></div>'+esc(l[9])+'<br><small>'+esc(l[10])+'　·　'+dateOf(l)+'</small>';
+  el.innerHTML='<div class="row"><strong class="grow">'+(selecting?(selected.has(l[0])?'☑  ':'☐  '):'')+(l[8]?'估算 ':'')+clock(l[4]/1000)+'</strong><small>第 '+l[3]+' 圈　'+(l[6]?l[7]?'驾驶日志 ›':'部分采样 ›':'无日志')+'</small></div>'+esc(l[9])+'<br><small>'+'<b class="grade">'+performanceLabel(l)+'</b> '+esc(l[10])+'　·　'+dateOf(l)+'</small>';
   el.onclick=()=>{if(selecting){let pos=list.scrollTop;selected.has(l[0])?selected.delete(l[0]):selected.add(l[0]);render();$('#list').scrollTop=pos}
    else if(l[6])openReview(l);else note('本圈没有详细驾驶日志')};
   list.appendChild(el)
@@ -418,14 +433,24 @@ function fitWindow(){
  document.body.classList.toggle('narrow',w<570);
  document.body.classList.toggle('low',h<370);
  if(land!==next&&!document.querySelector('input:not([type=range]):focus')){
-  land=next;orient=land?'wide':'tall';render(!!draft&&!modal.hidden)
+  land=next;orient=land?'wide':'tall';render(!modal.hidden&&(!!draft||!!$("#lineInput")))
  }
  else redraw()
 }
 window.onresize=fitWindow;
 render();fitWindow();Pit.start();
-setInterval(()=>{
- if(document.hidden)return;
- const f=JSON.parse(Pit.frame());sample(f);frame=f;update()
-},50);
+// Keep dashboard latency down without changing the driving log or history sampling cadence.
+let lastPoll=-Infinity,lastSample=-Infinity;
+function pollFrame(now){
+ requestAnimationFrame(pollFrame);
+ if(document.hidden||now-lastPoll<(tab===0&&!draft?14:48))return;
+ lastPoll=now;
+ const f=JSON.parse(Pit.frame());
+ if(now-lastSample>=48){sample(f);lastSample=now}
+ frame=f;update(true)
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){signalFresh=false;$('#warning').classList.remove('shift-flash')}
+});
+requestAnimationFrame(pollFrame);
 setInterval(()=>{ip=Pit.address();if($('#ip'))$('#ip').textContent=ip},3000);

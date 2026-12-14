@@ -4,7 +4,7 @@ final class LapTracker {
     static final long END_PACKET_TIMEOUT_MS = 5000;
     private static final float FINISH_WINDOW = 1.5f;
     private static final float RESULT_WINDOW = 5f;
-    private Telemetry previous;
+    private Telemetry previous, beforeBoundary;
     private int furthestLap;
     private int pendingLap = -1;
     private float boundaryTime;
@@ -18,7 +18,7 @@ final class LapTracker {
     private FinishLine finishLine;
 
     void reset() {
-        previous = null;
+        previous = beforeBoundary = null;
         pendingLap = -1;
         earlyResult = 0;
         observedCrossing = 0;
@@ -27,6 +27,7 @@ final class LapTracker {
     }
 
     void rewind(Telemetry frame) {
+        beforeBoundary = null;
         earlyResult = 0;
         observedCrossing = 0;
         timerCleared = counterAheadOfTimer = false;
@@ -59,6 +60,7 @@ final class LapTracker {
         else if (frame.lap == furthestLap && pendingLap < 0) {
             if (newResultNearTimer(frame, previous.currentLap)) earlyResult = frame.lastLap;
             if (frame.currentLap > earlyResult + FINISH_WINDOW) earlyResult = 0;
+            if (earlyResult == 0 && newBest(frame)) earlyResult = frame.bestLap;
             observeCrossing(frame);
         }
         previous = frame;
@@ -80,8 +82,27 @@ final class LapTracker {
                 && frame.currentLap == 0 && frame.raceTime == 0);
     }
 
+    // Some results retain the selected car and IsRaceOn, but clear the clocks
+    // or reset the counter before LastLap arrives. Never feed that into rewind.
+    boolean settling(Telemetry frame) {
+        if (previous == null || previous.currentLap <= FINISH_WINDOW
+                || !compatibleEndPacket(frame)) return false;
+        boolean zeroClocks = frame.raceTime == 0 && frame.currentLap == 0;
+        boolean resetCounter = previous.lap > 0 && frame.lap == 0
+                && (frame.currentLap < .35f || newResultNearTimer(frame, previous.currentLap));
+        return zeroClocks || resetCounter;
+    }
+
+    boolean officialReady() {
+        return earlyResult > 0 && previous != null && previous.lap == furthestLap && pendingLap < 0;
+    }
+
+    boolean awaitingResult() {
+        return pendingLap >= 0 || observedCrossing > 0;
+    }
+
     Lap finishPacket(Telemetry frame, long recordedAt) {
-        if (!resultPacket(frame) || previous == null || !compatibleEndPacket(frame)) return null;
+        if (previous == null || !(resultPacket(frame) || settling(frame)) || !compatibleEndPacket(frame)) return null;
         boolean ordinaryClocks = nearSessionEnd(frame);
         if (pendingLap >= 0) {
             if (frame.lap != 0 && frame.lap != pendingLap && frame.lap + 1 != pendingLap) return null;
@@ -101,6 +122,9 @@ final class LapTracker {
             return official(frame, recordedAt);
         }
         if (ordinaryClocks && frame.lap == previous.lap) observeCrossing(frame);
+        // A new personal best is also a timed result, but only with a matching
+        // finishing clock. A cleared timer or an unchanged BestLap proves nothing.
+        if (newBest(frame)) return close(previous.lap + 1, frame.bestLap, recordedAt, false);
         return null;
     }
 
@@ -127,6 +151,7 @@ final class LapTracker {
         // reset alone is never sufficient evidence to save a lap.
         timerCleared = true;
         if (newResultNearTimer(frame, previous.currentLap)) earlyResult = frame.lastLap;
+        else if (newBest(frame)) earlyResult = frame.bestLap;
         observeCrossing(frame);
         return true;
     }
@@ -165,6 +190,7 @@ final class LapTracker {
     }
 
     private void boundary(Telemetry frame) {
+        beforeBoundary = previous;
         pendingLap = frame.lap == previous.lap + 1 ? frame.lap : -1;
         boundaryTime = frame.raceTime;
         boundaryLapTime = previous.currentLap;
@@ -179,17 +205,24 @@ final class LapTracker {
         if (pendingLap >= 0 && crossingTime == 0) crossingTime = observedCrossing;
         if (pendingLap < 0) earlyResult = 0;
         observedCrossing = 0;
-        if (frame.racing && crossingTime > 0) {
+        if (frame.racing && crossingTime > 0 && frame.currentLap <= elapsed + .05f) {
             FinishLine observed = FinishLine.between(previous, frame, elapsed);
             if (observed != null) finishLine = observed;
         }
     }
 
     private void observeCrossing(Telemetry frame) {
-        if (observedCrossing > 0 && frame.currentLap > observedCrossing + FINISH_WINDOW) observedCrossing = 0;
+        // Hold a verified crossing through the post-race coast, until a result, rewind or restart.
         if (finishLine == null || observedCrossing > 0 || frame.lap != previous.lap
                 || !(previous.currentLap > Math.max(10, lastKnownLap * .6f))) return;
         observedCrossing = finishLine.crossing(previous, frame);
+    }
+
+    private boolean newBest(Telemetry frame) {
+        return frame.bestLap > FINISH_WINDOW && Float.isFinite(previous.bestLap)
+                && (previous.bestLap == 0 || frame.bestLap < previous.bestLap)
+                && Math.abs(frame.bestLap - previous.currentLap) < .55f
+                && frame.bestLap != lastKnownLap;
     }
 
     private boolean newResultNearTimer(Telemetry frame, float timer) {
@@ -215,8 +248,11 @@ final class LapTracker {
         earlyResult = 0;
         observedCrossing = 0;
         lastKnownLap = duration;
-        return new Lap(number, Math.round(duration * 1000.0), previous.track, previous.car,
-                recordedAt, -1, 0, false, estimated);
+        // A delayed LastLap or the first packet of the next lap can contain different setup data.
+        Telemetry source = beforeBoundary != null && beforeBoundary.lap + 1 == number ? beforeBoundary : previous;
+        beforeBoundary = null;
+        return new Lap(number, Math.round(duration * 1000.0), source.track, source.car,
+                recordedAt, -1, 0, false, estimated, source.carClass, source.pi);
     }
 
     private static final class FinishLine {
@@ -258,7 +294,7 @@ final class LapTracker {
     }
 
     static final class Lap {
-        final int number, track, car;
+        final int number, track, car, carClass, pi;
         final long milliseconds, recordedAt, id;
         final int sampleCount;
         final boolean completeLog;
@@ -275,6 +311,13 @@ final class LapTracker {
 
         Lap(int number, long milliseconds, int track, int car, long recordedAt,
                 long id, int sampleCount, boolean completeLog, boolean estimated) {
+            this(number, milliseconds, track, car, recordedAt, id, sampleCount, completeLog, estimated, -1, -1);
+        }
+
+        Lap(int number, long milliseconds, int track, int car, long recordedAt,
+                long id, int sampleCount, boolean completeLog, boolean estimated, int carClass, int pi) {
+            this.carClass = carClass;
+            this.pi = pi;
             this.number = number;
             this.milliseconds = milliseconds;
             this.track = track;
