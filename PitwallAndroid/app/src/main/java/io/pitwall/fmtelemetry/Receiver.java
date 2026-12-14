@@ -1,6 +1,7 @@
 package io.pitwall.fmtelemetry;
 
 import java.io.IOException;
+import java.net.BindException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
@@ -33,14 +34,38 @@ final class Receiver implements AutoCloseable {
         new Thread(this::receive, "forza-udp").start();
     }
 
-    private void receive() {
-        try (DatagramSocket input = new DatagramSocket(null)) {
+    // When switching game profiles the retired UDP thread can briefly retain the port.
+    // Keep exclusive binding. Other applications must not silently share the feed.
+    private DatagramSocket bind() throws IOException {
+        for (int attempt = 0; ; attempt++) {
             synchronized (this) {
-                if (closed) return;
-                socket = input;
-                input.bind(new InetSocketAddress(port));
-                input.setSoTimeout(250);
+                if (closed) return null;
+                DatagramSocket next = new DatagramSocket(null);
+                try {
+                    next.bind(new InetSocketAddress(port));
+                    socket = next;
+                    return next;
+                } catch (BindException busy) {
+                    next.close();
+                    if (attempt >= 5) throw busy;
+                } catch (IOException | RuntimeException error) {
+                    next.close();
+                    throw error;
+                }
             }
+            try {
+                Thread.sleep(80);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IOException("UDP startup interrupted", interrupted);
+            }
+        }
+    }
+
+    private void receive() {
+        try (DatagramSocket input = bind()) {
+            if (input == null) return;
+            input.setSoTimeout(250);
             listener.onListening(this);
             byte[] buffer = new byte[1024];
             DatagramPacket packet = new DatagramPacket(buffer, buffer.length);

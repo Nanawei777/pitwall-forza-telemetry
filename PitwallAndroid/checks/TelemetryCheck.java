@@ -136,6 +136,8 @@ public final class TelemetryCheck {
             verifyRealWidths(assets.resolveSibling("real-track-widths"));
         }
         verifyUdp(data);
+        verifyRebind(true);
+        verifyRebind(false);
         System.out.println("Telemetry checks passed: Dash, kerb flags, laps, pause and rewind, chart zoom, track alignment, replay, and UDP.");
     }
 
@@ -805,6 +807,21 @@ public final class TelemetryCheck {
                 new LapTracker.Lap(5, Math.round(duration * 1000), 59, 30, 0));
         check(log != null, "flush previous lap, not the two packets from the next one");
         return log;
+    }
+
+    private static void verifyRebind(boolean release) throws Exception {
+        CountDownLatch result = new CountDownLatch(1);
+        AtomicReference<Boolean> ok = new AtomicReference<>();
+        try (DatagramSocket busy = new DatagramSocket(0);
+             Receiver receiver = new Receiver(busy.getLocalPort(), new Receiver.Listener() {
+                 public void onListening(Receiver source) { ok.set(true); result.countDown(); }
+                 public void onPacket(Receiver source, Telemetry frame, int bytes) {}
+                 public void onError(Receiver source, String error) { ok.set(false); result.countDown(); }
+             },6)) {
+            receiver.start();
+            if (release) { Thread.sleep(130); busy.close(); }
+            check(result.await(3,TimeUnit.SECONDS) && ok.get()==release, "exclusive UDP retry, release=" + release);
+        }
     }
 
     private static void verifyUdp(byte[] data) throws Exception {
