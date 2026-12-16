@@ -1,29 +1,41 @@
 <h1 align="center">Pitwall 赛道遥测</h1>
-<p align="center"><strong>v2.9.5</strong>　·　极限竞速 Motorsport　/　地平线 5　/　地平线 6</p>
+<p align="center"><strong>v2.9.6</strong>　·　极限竞速 Motorsport　/　地平线 5　/　地平线 6</p>
 
 <p align="center">
-  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.5/Pitwall-Android-2.9.5.apk"><img src="docs/v2.9.2/android.svg" width="218" alt="下载安卓 APK"></a>
-  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.5/Pitwall-iOS-2.9.5-unsigned.ipa"><img src="docs/v2.9.2/ios.svg" width="218" alt="下载iOS 未签名 IPA"></a>
-  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.5/Pitwall-Safari-2.9.5-Windows-x64.zip"><img src="docs/v2.9.2/safari.svg" width="218" alt="下载Safari 转发器 Windows ZIP"></a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.6/Pitwall-Android-2.9.6.apk"><img src="docs/v2.9.2/android.svg" width="218" alt="下载安卓 APK"></a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.6/Pitwall-iOS-2.9.6-unsigned.ipa"><img src="docs/v2.9.2/ios.svg" width="218" alt="下载iOS 未签名 IPA"></a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.6/Pitwall-Safari-2.9.6-Windows-x64.zip"><img src="docs/v2.9.2/safari.svg" width="218" alt="下载Safari 转发器 Windows ZIP"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/v2.9.5">更新日志</a>　·　<a href="#connect">连接教程</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.5/SHA256SUMS.txt">SHA-256 校验</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/archive/refs/tags/v2.9.5.zip">源码 ZIP</a>
+  <a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/v2.9.6">更新日志</a>　·　<a href="#connect">连接教程</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.6/SHA256SUMS.txt">SHA-256 校验</a>　·　<a href="https://github.com/Nanawei777/pitwall-forza-telemetry/archive/refs/tags/v2.9.6.zip">源码 ZIP</a>
 </p>
 
 把手机固定在方向盘旁，实时查看车速、挡位、转速、轮胎和踏板。跑完后，点选地图或曲线即可回到对应位置，查看当时的制动、转向和给油。
 
 | 设备 | 直接下载 | 安装方式 |
 | --- | --- | --- |
-| 安卓手机、平板 | [Android APK](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.5/Pitwall-Android-2.9.5.apk) | Android 8.0 起。保留原包名与签名，旧版用户可覆盖升级。 |
-| iPhone、iPad | [iOS 未签名 IPA](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.5/Pitwall-iOS-2.9.5-unsigned.ipa) | iOS 16 起。**需要 Apple 签名，不能直接点开安装**。可使用 [Xcode 工程](ios/README.md) 签名运行。 |
-| iPhone、iPad 的 Safari | [Windows x64 转发器 ZIP](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.5/Pitwall-Safari-2.9.5-Windows-x64.zip) | 无需安装 IPA。电脑运行转发器，手机在 Safari 打开局域网地址。已内置 Java 运行时。 |
+| 安卓手机、平板 | [Android APK](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.6/Pitwall-Android-2.9.6.apk) | Android 8.0 起。保留原包名与签名，旧版用户可覆盖升级。 |
+| iPhone、iPad | [iOS 未签名 IPA](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.6/Pitwall-iOS-2.9.6-unsigned.ipa) | iOS 16 起。**需要 Apple 签名，不能直接点开安装**。可使用 [Xcode 工程](ios/README.md) 签名运行。 |
+| iPhone、iPad 的 Safari | [Windows x64 转发器 ZIP](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/download/v2.9.6/Pitwall-Safari-2.9.6-Windows-x64.zip) | 无需安装 IPA。电脑运行转发器，手机在 Safari 打开局域网地址。已内置 Java 运行时。 |
+
+## v2.9.6 · 默认换挡红线调整为最高转速的 95%
+
+最高转速为 8000 RPM 时，默认红线为 7600 RPM。换挡灯全亮、转速表红区起点和可选的屏幕闪红提醒共用这个值。
+
+手动保存的单车红线继续生效。如需改回 95%，点开放大的换挡灯或转速表，点右上角「红线 → 恢复默认」。
+
+| 默认红线设置 | 到达 7600 RPM |
+| :---: | :---: |
+| ![最高转速 8000 时的默认红线](docs/v2.9.6/default.png) | ![换挡灯全亮，边缘闪红](docs/v2.9.6/threshold.png) |
+
+截图来自浏览器触控测试，使用合成数据。[本次更新说明](docs/release-v2.9.6.md)
 
 ## v2.9.5 · 逐车红线、圈速等级与比赛末圈
 
 **设置换挡转速**　点换挡灯、车辆仪表或转速表放大，点右上角「红线」。可以直接输入 RPM，也可用 ±100 或 ±500 微调，然后点「保存红线」。按游戏和车型记忆，同一车型的不同改装共用一条红线。没有连接车辆时，可以从「设置 → 提醒与记录 → 换挡红线」选择有记录的车型。演示单独保存。
 
-**联动换挡提示**　开启「设置 → 提醒与记录 → 红线闪红光」后，到达设定值时屏幕边缘闪红，换挡灯全亮，转速读数变红。转速表红区同步移动。回落、暂停或断流后停止闪红。开关默认关闭，不影响仪表本身。未设置时沿用最高转速的 96% 作为提示值。游戏只提供当前转速和最高转速，默认值可能与游戏画面不同。不会自动学习或覆盖你的设置。
+**联动换挡提示**　开启「设置 → 提醒与记录 → 红线闪红光」后，到达设定值时屏幕边缘闪红，换挡灯全亮，转速读数变红。转速表红区同步移动。回落、暂停或断流后停止闪红。开关默认关闭，不影响仪表本身。未设置时采用最高转速的 95% 作为提示值。游戏只提供当前转速和最高转速，默认值可能与游戏画面不同。不会自动学习或覆盖你的设置。
 
 **圈速与末圈**　列表、详情和对比选择页显示每圈的车辆性能等级与 PI。旧圈没有记录的字段显示「—」。按游戏的 PI 分段显示等级，同时保存遥测等级编号。最快圈与清理分组规则保持不变。修复计时先清零、正式成绩稍后才到或赛后继续发包时的部分漏记。停在列表顶部时新成绩置顶，下翻后仍保留阅读位置。
 
@@ -57,7 +69,7 @@
 | :---: | :---: | :---: |
 | ![安卓圈速记录顶部的四个游戏选项](docs/v2.9.3/lap-games.png) | ![iPhone 上的地平线 6 仪表和转向输入](docs/v2.9.2/ios-horizon.png) | ![安卓上的采样走线和车速曲线](docs/v2.9.2/android-review.png) |
 
-圈速筛选截图来自 Android 16 模拟器的 2.9.3，实时仪表与走线图来自 2.9.2 的 iPhone 16 Pro 和 Android 16 模拟器。截图使用合成数据。本次 iOS 界面和 Safari 版在 Windows WebKit 测试。尚未用实体手机与 PC 或 Xbox 游戏联调。[查看 iOS 自动检查状态](https://github.com/Nanawei777/pitwall-forza-telemetry/actions/runs/49345483750)
+圈速筛选截图来自 Android 16 模拟器的 2.9.3，实时仪表与走线图来自 2.9.2 的 iPhone 16 Pro 和 Android 16 模拟器。截图使用合成数据。本次 iOS 界面和 Safari 版在 Windows WebKit 测试。尚未用实体手机与 PC 或 Xbox 游戏联调。[查看 iOS 自动检查状态](https://github.com/Nanawei777/pitwall-forza-telemetry/actions/runs/49790007260)
 
 <a id="connect"></a>
 
@@ -99,7 +111,7 @@ Motorsport 可按赛道布局与车型查看最快圈、对比两圈和回放走
 ## 开发与历史版本
 
 - [Android 构建与组件开发](PitwallAndroid/README.md) · [安卓使用指南](PitwallAndroid/中文使用指南.md)
-- [iOS 原生项目、Safari 及本地测试](ios/README.md) · [发布说明](docs/release-v2.9.5.md)
+- [iOS 原生项目、Safari 及本地测试](ios/README.md) · [发布说明](docs/release-v2.9.6.md)
 - [v2.9.2 下载](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/v2.9.2) · [Android 2.6.4](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/android-v2.6.4) · [iPhone 1.0.0](https://github.com/Nanawei777/pitwall-forza-telemetry/releases/tag/iphone-v1.0.0) · [全部版本](https://github.com/Nanawei777/pitwall-forza-telemetry/releases)
 
 当前工程在 `PitwallAndroid/` 和 `ios/`。根目录的 `app/`、`iphone/` 与旧构建脚本保留供历史版本使用。公开源码不含签名私钥、驾驶记录和私人图包。
