@@ -10,9 +10,13 @@ function savedLine(key){
  const n=key&&book.redlines&&book.redlines[key];
  return Number.isInteger(n)&&n>=500&&n<=50000?n:null
 }
+const defaultRedlinePercent=95;
+function defaultRedline(max){
+ return finite(max)&&max>0?Math.round(max*defaultRedlinePercent/100):NaN
+}
 function shiftTarget(v){
  const rpm=savedLine(redlineKey(frame));
- return rpm||(finite(v[15])&&v[15]>0?Math.round(v[15]*.96):NaN)
+ return rpm||defaultRedline(v[15])
 }
 const atLine=v=>finite(v[2])&&v[2]>=shiftTarget(v);
 function tachScale(v){
@@ -57,7 +61,7 @@ function chooseLine(){
  dialog('换挡红线','<p>'+esc(games[game])+' · 接入车辆后可直接设置当前车型。'+(rows.length?'也可以选择历史车型。':'暂无历史车型。')+'</p>'+rows.join(''))
 }
 function editLine(key,name,max){
- const current=savedLine(key),fallback=finite(max)&&max>0?Math.round(max*.96):null;
+ const current=savedLine(key),fallback=defaultRedline(max);
  const set=value=>{
   const next={...book,redlines:{...book.redlines},lineNames:{...book.lineNames}};
   if(value==null){delete next.redlines[key];delete next.lineNames[key]}
@@ -77,7 +81,7 @@ function editLine(key,name,max){
  dialog('换挡红线','<small>'+esc(demo?'演示专用':games[+key.split('/')[0]])+' · '+esc(name)+'</small>'+status+
   '<div class="rpm-edit"><input type="number" id="lineInput" inputmode="numeric" aria-label="红线转速" min="500" max="50000" value="'+(current||fallback||'')+'" placeholder="输入转速"><b>RPM</b></div>'+
   '<div id="lineSample"></div><div class="row equal line-step">'+[-500,-100,100,500].map(step).join('')+'</div>'+
-  '<p>到达此值时，换挡灯全亮，转速表进入红区。'+(fallback?'游戏最高转速 '+Math.round(max)+' RPM，默认按 96% 提示。':'默认按游戏最高转速的 96% 提示。')+'游戏未提供原厂红线。</p>',
+  '<p>到达此值时，换挡灯全亮，转速表进入红区。'+(fallback?'游戏最高转速 '+Math.round(max)+' RPM，默认按 '+defaultRedlinePercent+'% 提示。':'默认按游戏最高转速的 '+defaultRedlinePercent+'% 提示。')+'游戏未提供原厂红线。</p>',
   btn('恢复默认',()=>set(null))+btn('保存红线',()=>{
    const n=Number($('#lineInput').value);
    if(!Number.isInteger(n)||n<500||n>50000)return note('请输入 500 至 50000 的整数');
