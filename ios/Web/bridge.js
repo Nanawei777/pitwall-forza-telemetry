@@ -12,7 +12,8 @@ function remove(key){if(native)call('remove',key);else localStorage.removeItem('
 const prefs=Object.assign({port:5300,record:true,record_details:true,slip_glow:true},JSON.parse(get('options')||'{}'));
 let address=location.hostname,error='',demo=false,start=0,last=null,seen=0,paused=false,revision=0,plan=null;
 let laps=JSON.parse(get('index')||'[]'),sequence=Math.max(Date.now(),...laps.slice(0,10).map(l=>l[0]));
-const car=n=>n>=50000000&&n<70000000?'地平线 '+Math.floor(n/10000000)+' · 车辆 #'+(n%10000000):C.cars[n]||('车辆 #'+n),track=n=>[-5,-6].includes(n)?'地平线 '+(-n)+' · 布局不支持':C.tracks[n]||(n<0?'布局未知':'布局 #'+n);
+const labels=JSON.parse(get("n4names")||"{}");
+const car=n=>n===70000001?"OutGauge":Math.trunc(n/10000000)===8?labels[n]||"车辆 #"+n%10000000:n>=50000000&&n<70000000?'地平线 '+Math.floor(n/10000000)+' · 车辆 #'+(n%10000000):C.cars[n]||('车辆 #'+n),track=n=>n===-7?"BeamNG.drive":Math.trunc(n/10000000)===-8?labels[n]||"AC EVO · 赛道 #"+(-n%10000000):[-5,-6].includes(n)?'地平线 '+(-n)+' · 布局不支持':C.tracks[n]||(n<0?'布局未知':'布局 #'+n);
 const logs=new Map(),personal=JSON.parse(get('layouts')||'{}'),images=new Map();
 const database=native?null:new Promise(resolve=>{
  try{
@@ -70,6 +71,7 @@ function packets(messages){
  for(const encoded of messages){
   const bytes=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0)),p=D.decode(bytes,prefs.game);if(!p){error='数据格式不符，请在设置中更换游戏';continue}
   const now=Date.now();
+  if(p.circuit&&labels[p.v[18]]!=="AC EVO · "+p.circuit||p.model&&labels[p.car]!==p.model){if(p.circuit)labels[p.v[18]]="AC EVO · "+p.circuit;if(p.model)labels[p.car]=p.model;put("n4names",JSON.stringify(labels))}
   if(recorder.ingest(p,now)){last=p;seen=now;paused=false;error=''}
   else paused=true
  }
@@ -79,7 +81,7 @@ function snapshot(){
  const frozen=!!p&&!demo&&(paused||now-seen>1600||!!error);
  const state=demo?'演示数据':error||(!p?'等待游戏数据':frozen?(paused?'已冻结 · 暂停':'已冻结 · 遥测中断'):'实时接收');
  const out=[state,frozen,demo,!!p&&!frozen&&p.tires.some(w=>Math.abs(w[2])>1),revision];
- if(p)out.push(demo?'演示赛道':(p.v[18]<=-5?'地平线 '+(-p.v[18]):track(p.v[18])),p.v[18]<=-5?'车辆 #'+(p.car>0?p.car%10000000:'未知'):car(p.car),p.car,p.stamp,p.v,...p.tires);
+ if(p)out.push(demo?'演示赛道':([-5,-6].includes(p.v[18])?'地平线 '+(-p.v[18]):track(p.v[18])),[-5,-6].includes(p.v[18])?'车辆 #'+(p.car>0?p.car%10000000:'未知'):car(p.car),p.car,p.stamp,p.v[18]===-7?[...p.v.slice(0,16),null,null,...p.v.slice(18)]:p.v,...p.tires);
  return JSON.stringify(out)
 }
 function listDemo(){
@@ -168,7 +170,7 @@ window.Pit={native,packets,networkError:s=>error=s,
  save:s=>put('book',s),frame:snapshot,
  address:()=>native?call('ip')||'未找到 Wi-Fi':address,
  option(k,v){
-  if(k==='game'&&[0,5,6].includes(v)){prefs.game=v;put('options',JSON.stringify(prefs));demo=false;plan=null;error='';reset();return}
+  if(k==='game'&&[0,5,6,7,8].includes(v)){prefs.game=v;put('options',JSON.stringify(prefs));demo=false;plan=null;error='';reset();return}
   prefs[k]=k==='port'?v:!!v;put('options',JSON.stringify(prefs));if(k==='port'){reset();if(native)call('port','',v)}},
  full(on){if(native)call('full','',+on)},
  source(on){demo=on;start=Date.now();plan=null;reset()},

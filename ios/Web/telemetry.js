@@ -8,14 +8,19 @@ function decode(bytes,game=0){
  const offset=n=>fh&&n>=232?n+12:n;
  const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  const i=n=>d.getInt32(n,true),f=n=>d.getFloat32(offset(n),true),b=n=>d.getUint8(offset(n));
+ const tagged=bytes.byteLength===331&&b(224)===80&&b(225)===78&&b(226)===52;
+ if(tagged!==(game===7||game===8))return null;
+ if(tagged&&(b(227)!==game||Math.trunc(i(212)/10000000)!==game||(game===7?i(327)!==-7:Math.trunc(i(327)/10000000)!==-8)||i(228)<0||i(228)>30000||b(309)>2))return null;
  if(i(0)!==0&&i(0)!==1)return null;
  const ext=bytes.length===331,steer=d.getInt8(offset(308)),lat=-f(20)/9.80665,lon=-f(28)/9.80665;
  const fraction=x=>x>=0&&x<=1?x:NaN;
  const v=[f(244)*3.6,b(307)===11?255:b(307),f(16),f(248)/1000,f(252),fraction(f(276)),b(303)/255,b(304)/255,steer/(steer<0?128:127),
           lat,lon,Math.hypot(lat,lon),f(292),f(288),f(284),f(8),d.getUint16(offset(300),true)+1,b(302),ext?i(327):fh?-game:-1];
+ if(tagged){v.push(i(228),b(309));if(game===7)v[8]=NaN}
+ const name=(start,len)=>String.fromCharCode(...bytes.slice(start,start+len)).split("\0")[0].replace(/[^a-zA-Z0-9_. /-]/g,"").trim();
  const tires=[0,4,8,12].map(k=>[(f(256+k)-32)/1.8,ext?1-fraction(f(311+k)):NaN,f(180+k),fraction(f(68+k)),+!!i(116+k)]);
  const pi=i(220)>0&&i(220)<=999?i(220):-1,grade=i(216);
- return {carClass:grade>=0&&grade<=8&&(grade!==0||pi>0)?grade:-1,pi,on:i(0)===1,stamp:d.getUint32(4,true),car:fh&&i(212)>0?(i(212)<10000000?game*10000000+i(212):-1):i(212),v,tires,xyz:[f(232),f(236),f(240)],dist:f(280),race:f(296)}
+ return {model:game===8?name(32,33):"",circuit:game===8?name(132,48):"",carClass:grade>=0&&grade<=8&&(grade!==0||pi>0)?grade:-1,pi,on:i(0)===1,stamp:d.getUint32(4,true),car:fh&&i(212)>0?(i(212)<10000000?game*10000000+i(212):-1):i(212),v,tires,xyz:[f(232),f(236),f(240)],dist:f(280),race:f(296)}
 }
 function row(p,gap=false){
  const v=p.v,group=n=>p.tires.map(w=>w[n]);

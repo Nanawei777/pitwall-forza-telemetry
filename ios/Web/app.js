@@ -77,7 +77,7 @@ function redraw(){paintBoard();if(review)drawReview()}
 function update(sync=false){
  let status=$('#status');
  if(status){status.classList.toggle('hold',frame[1]);let html='● '+esc(frame[0])+'<small>'+(frame[2]?'轻点退出演示':esc(ip.split(' ')[0])+':'+(options.port||5300))+'</small>';if(status.innerHTML!==html)status.innerHTML=html}
- const wasFresh=signalFresh;
+ const wasFresh=signalFresh,wasOn=flashOn;
  syncSignal(performance.now());
  $('#warning').classList.toggle('flash',!!(tab===0&&!draft&&frame[3]&&!frame[1]&&options.slip_glow!==false));
  if($('#connect'))$('#connect').hidden=!!frame[9]||frame[2];
@@ -88,8 +88,8 @@ function update(sync=false){
  }
  if(!tab){
   changeCar(frame[7]||-1);
-  const key=[frame[8],frame[7],frame[1],frame[2],frame[9]&&frame[9][8],frame[9]&&frame[9][2],frame[9]&&frame[9][15]].join('/');
-  if(lastDraw!==key||wasFresh!==signalFresh){if(sync)paintBoard();else requestPaint();lastDraw=key}
+  const key=[frame[8],frame[7],frame[1],frame[2],frame[9]&&frame[9][8],frame[9]&&frame[9][2],frame[9]&&frame[9][15],frame[9]&&frame[9][19]].join('/');
+  if(lastDraw!==key||wasFresh!==signalFresh||wasOn!==flashOn){if(sync)paintBoard();else requestPaint();lastDraw=key}
  }
  if(tab===1&&!review&&modal.hidden&&frame[4]!==lastRevision){lastRevision=frame[4];refreshList()}
 }
@@ -265,7 +265,7 @@ function edit(id){
   $('#modal .scroll').scrollTop=offset;
  };draw()
 }
-const games={0:'极限竞速 Motorsport',5:'地平线 5',6:'地平线 6'};
+const games={0:'极限竞速 Motorsport',5:'地平线 5',6:'地平线 6',7:'BeamNG.drive',8:'Assetto Corsa EVO'};
 function chooseGame(){
  const current=options.game||0;
  dialog('更换游戏','<p>切换后将停止当前未完成圈，已存记录和仪表方案保留。地平线两代包长相同，请手动选择对应游戏。</p>'+
@@ -278,7 +278,7 @@ function chooseGame(){
 function settings(){
  const game=options.game||0;
  const mode=btn('更换游戏　·　'+games[game],chooseGame,'primary')+
- (game?'<p>324 字节 · 自由漫游可用实时仪表。有效计时圈保存时间和可用轨迹。无计时或越线信息时不生成圈速。赛道编号、胎耗、自动底图和跨圈排名不支持。车辆按编号显示。</p>'+(game===6?'<p>地平线 6 建议避开 5200–5300，收发两端可改用 5301。</p>':''):'<p>支持 331 和 311 字节 Dash</p>');
+ (game===7?'<p>使用 Pit House 转发至本机 4451，N4 收到游戏上限后转发给手机。</p>':game===8?'<p>上赛道后 N4 自动读取共享内存。支持换挡提示、四轮胎温和游戏圈时。无胎耗数据。</p>':game?'<p>324 字节 · 自由漫游可用实时仪表。有效计时圈保存时间和可用轨迹。无计时或越线信息时不生成圈速。赛道编号、胎耗、自动底图和跨圈排名不支持。车辆按编号显示。</p>'+(game===6?'<p>地平线 6 建议避开 5200–5300，收发两端可改用 5301。</p>':''):'<p>支持 331 和 311 字节 Dash</p>');
  let s='<div class="scroll settings"><div><div class="box stack"><div class="row"><h3 class="grow">仪表外观</h3><small>'+esc(design().name)+'</small></div>'+btn('编辑仪表',()=>{draft=clone(book);tab=0;render()},'primary')+btn('应用配色　·　'+(book.colors?'自定义':palettes[book.theme][0]),appPalette,'app-colors')+'<div class="row equal">'+btn('导入当前车型顶视图',()=>frame[7]>0?Pit.media('car',frame[7]):note('接入车辆后再导入'))+btn('恢复默认车图',chooseCarReset)+'</div></div><div class="box stack"><h3>提醒与记录</h3>';
  s+=btn('换挡红线',chooseLine,'line-setting').replace('>换挡红线<','>换挡红线 <span id="shiftSetting"></span> ›<')+
  '<div class="row line"><span class="grow">红线闪红光</span>'+btn('',()=>{options.shift_glow=!options.shift_glow;Pit.option('shift_glow',+options.shift_glow);render()},'switch '+(options.shift_glow?'on':'')).replace('<button','<button id="shiftToggle" aria-label="红线闪红光" role="switch" aria-checked="'+!!options.shift_glow+'"')+'</div>';
@@ -289,7 +289,7 @@ function settings(){
    let n=Number($('#port').value);if(!Number.isInteger(n)||n<1||n>65535)return note('端口应为 1–65535');
    options.port=n;Pit.option('port',n);render();note('端口已更新')
   },'primary'))
- }) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC 或 Xbox 接入同一局域网。<br>2　在游戏的「游戏玩法与 HUD」打开 Data Out，把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。<br>3　'+(game?'保持应用在前台，开始驾驶。':'选择 Dash / Car Dash，保持应用在前台，进入赛道。')+'</p>'+btn(frame[2]?'退出演示，接收游戏数据':'试用演示数据',()=>demo(!frame[2]))+'</div>'+(game?'<div class="box stack"><h3>赛道标定</h3><p>不支持 · 游戏未提供布局编号</p></div>':'<div class="box stack"><h3>赛道标定</h3><p>在驾驶日志内选同方向的左右沿边圈。导出包含本机与随包个人标定。</p>'+btn('导出赛道标定包',()=>Pit.media('export',0))+'</div>')+'<p class="mini">PITWALL　 /　iOS　2.9.6　·　37</p></div></div>';
+ }) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+(game>=7?'<p>手机和电脑接入同一局域网。'+(Pit.native?'在 N4 插件填写上方手机 IP 和端口。':'在 N4 插件填 127.0.0.1，使用 Safari 转发器的 UDP 端口。')+'<br>转动 N4 旋钮调整红线，按下恢复游戏提示。</p>':'<p>1　手机与 PC 或 Xbox 接入同一局域网。<br>2　在游戏的「游戏玩法与 HUD」打开 Data Out，把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。<br>3　'+(game?'保持应用在前台，开始驾驶。':'选择 Dash / Car Dash，保持应用在前台，进入赛道。')+'</p>')+btn(frame[2]?'退出演示，接收游戏数据':'试用演示数据',()=>demo(!frame[2]))+'</div>'+(game?'<div class="box stack"><h3>赛道标定</h3><p>不支持 · 游戏未提供布局编号</p></div>':'<div class="box stack"><h3>赛道标定</h3><p>在驾驶日志内选同方向的左右沿边圈。导出包含本机与随包个人标定。</p>'+btn('导出赛道标定包',()=>Pit.media('export',0))+'</div>')+'<p class="mini">PITWALL　 /　iOS　2.10.1　·　41</p></div></div>';
  return s
 }
 function carPhotoMenu(){
@@ -339,10 +339,10 @@ function restoreList(list){
  const el=bookmark.id&&list.querySelector('[data-lap="'+bookmark.id+'"]');
  list.scrollTop=el?list.scrollTop+el.getBoundingClientRect().top-list.getBoundingClientRect().top-bookmark.dy:bookmark.top
 }
-const lapGames=[[-1,'全部游戏'],[0,'Motorsport'],[5,'地平线 5'],[6,'地平线 6']];
-const activeGame=()=>[5,6].includes(options.game)?options.game:0;
+const lapGames=[[-1,'全部游戏'],[0,'Motorsport'],[5,'地平线 5'],[6,'地平线 6'],[7,'BeamNG'],[8,'AC EVO']];
+const activeGame=()=>[5,6,7,8].includes(options.game)?options.game:0;
 // Old Motorsport logs can have unknown layout -1. Only -5 and -6 identify Horizon.
-const lapGame=l=>l[1]===-5?5:l[1]===-6?6:0;
+const lapGame=l=>l[1]===-5?5:l[1]===-6?6:l[1]===-7?7:Math.trunc(l[1]/10000000)===-8?8:0;
 let historyGame=activeGame(),records=[],filters=[[],[]],fast=false,selecting=false,selected=new Set();
 function performanceLabel(l){
  const pi=l[12],grade=l[11],game=lapGame(l);
