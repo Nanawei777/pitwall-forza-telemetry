@@ -4,21 +4,23 @@
 const engineTiles=['SHIFT','RPM','TACH_DIAL','VEHICLE','M_POWER','FERRARI','MISSION_R'];
 function redlineKey(f){
  if(!(f[7]>0&&f[9]))return '';
- return (f[2]?'demo':f[9][18]===-5?'5':f[9][18]===-6?'6':'0')+'/'+f[7]
+ return (f[2]?'demo':f[9][18]===-5?'5':f[9][18]===-6?'6':f[9][18]===-7?'7':Math.trunc(f[9][18]/10000000)===-8?'8':'0')+'/'+f[7]
 }
 function savedLine(key){
  const n=key&&book.redlines&&book.redlines[key];
  return Number.isInteger(n)&&n>=500&&n<=50000?n:null
 }
-const defaultRedlinePercent=95;
+const lastLightPercent=95;
 function defaultRedline(max){
- return finite(max)&&max>0?Math.round(max*defaultRedlinePercent/100):NaN
+ return finite(max)&&max>0?max:NaN
 }
 function shiftTarget(v){
+ if(v[19]>0)return v[19];
  const rpm=savedLine(redlineKey(frame));
  return rpm||defaultRedline(v[15])
 }
 const atLine=v=>finite(v[2])&&v[2]>=shiftTarget(v);
+let flashStart=null,flashOn=false;
 function tachScale(v){
  const target=shiftTarget(v);
  return finite(v[15])&&v[15]>0?Math.max(v[15],target):target
@@ -37,11 +39,15 @@ function syncSignal(now){
  const v=frame[9]||[],key=[frame[7],frame[8],frame[2]].join('/');
  if(key!==stampKey){stampKey=key;changedAt=now}
  signalFresh=!!frame[9]&&!frame[1]&&now-changedAt<180&&!document.hidden;
- const alert=signalFresh&&options.shift_glow===true&&atLine(v)&&!tab&&!draft&&modal.hidden;
+ const warning=signalFresh&&atLine(v);
+ if(!warning)flashStart=null;
+ else if(flashStart===null)flashStart=now;
+ flashOn=warning&&Math.floor((now-flashStart)/125)%2===0;
+ const alert=warning&&options.shift_glow===true&&!tab&&!draft&&modal.hidden;
  $('#warning').classList.toggle('shift-flash',alert);
  const setting=$('#shiftSetting'),quick=$('#quickLine');
  if(setting||quick){
-  const rpm=shiftTarget(v),text=finite(rpm)?(savedLine(redlineKey(frame))?'':'默认 ')+rpm+' RPM':'选择车型';
+  const rpm=shiftTarget(v),text=v[19]>0?'N4 · '+rpm+' RPM':finite(rpm)?(savedLine(redlineKey(frame))?'':'默认 ')+rpm+' RPM':'选择车型';
   if(setting&&setting.textContent!==text)setting.textContent=text;
   if(quick&&quick.textContent!=='红线 · '+text)quick.textContent='红线 · '+text
  }
@@ -52,6 +58,7 @@ function syncSignal(now){
  }
 }
 function chooseLine(){
+ if(frame[9]?.[19]>0)return note('转动 N4 旋钮调整，按下恢复游戏上限。要在手机设置，请先在插件关闭红线同步。');
  const key=redlineKey(frame);
  if(key)return editLine(key,frame[6],frame[9][15]);
  const game=options.game||0,choices=new Map();
@@ -81,7 +88,7 @@ function editLine(key,name,max){
  dialog('换挡红线','<small>'+esc(demo?'演示专用':games[+key.split('/')[0]])+' · '+esc(name)+'</small>'+status+
   '<div class="rpm-edit"><input type="number" id="lineInput" inputmode="numeric" aria-label="红线转速" min="500" max="50000" value="'+(current||fallback||'')+'" placeholder="输入转速"><b>RPM</b></div>'+
   '<div id="lineSample"></div><div class="row equal line-step">'+[-500,-100,100,500].map(step).join('')+'</div>'+
-  '<p>到达此值时，换挡灯全亮，转速表进入红区。'+(fallback?'游戏最高转速 '+Math.round(max)+' RPM，默认按 '+defaultRedlinePercent+'% 提示。':'默认按游戏最高转速的 '+defaultRedlinePercent+'% 提示。')+'游戏未提供原厂红线。</p>',
+  '<p>到红线的 95% 时所有灯保持原色亮起，达到 100% 时整排红灯闪烁。'+(fallback?'游戏上限 '+Math.round(max)+' RPM。':'待游戏发送上限，或手动设置红线。')+'</p>',
   btn('恢复默认',()=>set(null))+btn('保存红线',()=>{
    const n=Number($('#lineInput').value);
    if(!Number.isInteger(n)||n<500||n>50000)return note('请输入 500 至 50000 的整数');

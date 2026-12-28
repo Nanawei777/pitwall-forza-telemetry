@@ -19,3 +19,5 @@
 __pycache__/
 *.mobileprovision
 *.ipa
+
+StreamDock/install-result.txt

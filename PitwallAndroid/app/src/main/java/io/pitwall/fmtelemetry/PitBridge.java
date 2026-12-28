@@ -44,7 +44,7 @@ final class PitBridge {
     @JavascriptInterface public void full(boolean value){host.runOnUiThread(()->host.bars(value));}
     @JavascriptInterface public void source(boolean enabled){demo=enabled;restart();}
     @JavascriptInterface public void option(String key,int value){
-        if(key.equals("game")&&(value==0||Telemetry.horizon(value))){
+        if(key.equals("game")&&(value==0||value==7||value==8||Telemetry.horizon(value))){
             prefs.edit().putInt(key,value).apply();demo=false;restart();return;
         }
         if(key.equals("port")&&value>0&&value<65536){prefs.edit().putInt(key,value).apply();restart();return;}
@@ -86,7 +86,7 @@ final class PitBridge {
             try{
                 int id=Integer.parseInt(filename.substring(8,filename.length()-4));
                 int game=id/10000000;
-                String label=id==-1?"旧版通用车图":Telemetry.horizon(game)
+                String label=game==7||game==8?display(id):id==-1?"旧版通用车图":Telemetry.horizon(game)
                         ?Telemetry.horizonCar(-game,id):catalog.carName(id);
                 result.put(new JSONArray().put(id).put(label));
             }catch(NumberFormatException ignored){}
@@ -121,16 +121,25 @@ final class PitBridge {
         for(float f:values)a.put(Float.isFinite(f)?(Object)f:JSONObject.NULL);
         return a;
     }
+    private String display(int id){
+        if(id==-7||id==70000001)return id<0?"BeamNG.drive":"OutGauge";
+        return prefs.getString("n4."+id,id<0?"AC EVO · 赛道 #"+(-id%10000000):"车辆 #"+(id%10000000));
+    }
+    private void remember(int id,String name){
+        if(!name.isEmpty()&&!name.equals(prefs.getString("n4."+id,"")))prefs.edit().putString("n4."+id,name).apply();
+    }
     @JavascriptInterface public String frame(){
         DriveState.Snapshot s=drive.snapshot(false);
         Telemetry f=s.frame;
         JSONArray a=new JSONArray().put(s.status).put(s.frozen).put(demo).put(drive.liveTireSlip()).put(s.revision);
         if(f!=null){
             boolean fh=Telemetry.horizon(-f.track);
-            a.put(fh?Telemetry.gameName(f.track):catalog.liveTrackName(f.track)).put(fh?("车辆 #"+(f.car>0?String.valueOf(f.car%10000000):"未知")):catalog.liveCarName(f.car)).put(f.car).put(f.timestamp)
+            boolean n4=f.track==-7||f.track/10000000==-8;
+            if(n4){if(!f.circuit.isEmpty())remember(f.track,"AC EVO · "+f.circuit);remember(f.car,f.model);}
+            a.put(n4?display(f.track):fh?Telemetry.gameName(f.track):catalog.liveTrackName(f.track)).put(n4?display(f.car):fh?("车辆 #"+(f.car>0?String.valueOf(f.car%10000000):"未知")):catalog.liveCarName(f.car)).put(f.car).put(f.timestamp)
              .put(vector(f.speed,f.gear,f.rpm,f.power,f.torque,f.fuel,f.throttle/255f,f.brake/255f,
                  f.steeringInput(),f.lateral,f.longitudinal,f.totalG(),f.currentLap,f.lastLap,f.bestLap,
-                 f.maxRpm,f.lap+1,f.place,f.track));
+                 f.maxRpm,f.track==-7?Float.NaN:f.lap+1,n4&&f.place==0?Float.NaN:f.place,f.track,f.n4Line,f.shiftHint));
             for(Telemetry.Wheel w:f.wheels)a.put(vector(w.temperature,w.treadRemaining(),w.slip,w.suspension,w.onKerb?1:0));
         }
         return a.toString();
@@ -142,8 +151,8 @@ final class PitBridge {
             if(!demo)rows.put(l.id,l);
             out.put(new JSONArray().put(l.id).put(l.track).put(l.car).put(l.number).put(l.milliseconds)
                     .put(l.recordedAt).put(l.sampleCount).put(l.completeLog).put(l.estimated)
-                    .put(Telemetry.horizon(-l.track)?Telemetry.gameName(l.track)+" · 布局不支持":catalog.trackName(l.track))
-                    .put(Telemetry.horizon(-l.track)?Telemetry.horizonCar(l.track,l.car):catalog.carName(l.car))
+                    .put(l.track/10000000==-8?display(l.track):Telemetry.horizon(-l.track)?Telemetry.gameName(l.track)+" · 布局不支持":catalog.trackName(l.track))
+                    .put(l.track/10000000==-8?display(l.car):Telemetry.horizon(-l.track)?Telemetry.horizonCar(l.track,l.car):catalog.carName(l.car))
                     .put(l.carClass).put(l.pi));
         }
         return out.toString();

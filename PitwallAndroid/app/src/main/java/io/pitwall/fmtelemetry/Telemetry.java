@@ -10,6 +10,13 @@ final class Telemetry {
     static final int UNKNOWN_TRACK = -1;
 
     final boolean racing;
+    final int n4Line, shiftHint;
+    final String model, circuit;
+    static String label(ByteBuffer b, int offset, int max) {
+        int size=0;
+        while(size<max && b.get(offset+size)!=0) size++;
+        return new String(b.array(),offset,size,java.nio.charset.StandardCharsets.US_ASCII).replaceAll("[^a-zA-Z0-9_. /-]","").trim();
+    }
     final int timestamp, car, carClass, pi, track, lap, gear, throttle, brake, steering, place;
     final float rpm, maxRpm, lateral, longitudinal, speed, power, torque, fuel;
     final float currentLap, lastLap, bestLap, raceTime;
@@ -24,6 +31,10 @@ final class Telemetry {
     private Telemetry(ByteBuffer data, boolean extended, int game) {
         int shift = horizon(game) ? 12 : 0;
         racing = data.getInt(0) == 1;
+        n4Line = game==7||game==8 ? data.getInt(228) : 0;
+        shiftHint = game==7||game==8 ? data.get(309) : 0;
+        model = game==8 ? label(data,32,33) : "";
+        circuit = game==8 ? label(data,132,48) : "";
         timestamp = data.getInt(4);
         maxRpm = number(data, 8);
         rpm = number(data, 16);
@@ -77,12 +88,18 @@ final class Telemetry {
             return null;
         }
         ByteBuffer data = ByteBuffer.wrap(bytes, 0, length).order(ByteOrder.LITTLE_ENDIAN);
+        boolean tagged = length==331 && data.get(224)==80 && data.get(225)==78 && data.get(226)==52;
+        if (tagged != (game==7 || game==8)) return null;
+        if (tagged && (data.get(227)!=game || data.getInt(212)/10000000!=game ||
+                (game==7?data.getInt(327)!=-7:data.getInt(327)/10000000!=-8) ||
+                data.getInt(228)<0 || data.getInt(228)>30000 || data.get(309)<0 || data.get(309)>2)) return null;
         int flag = data.getInt(0);
         return flag == 0 || flag == 1 ? new Telemetry(data, length == DASH_BYTES, game) : null;
     }
 
     // Dash Steer is signed S8. The two endpoints have different magnitudes.
     float steeringInput() {
+        if(track==-7)return Float.NaN;
         return steering / (steering < 0 ? 128f : 127f);
     }
 

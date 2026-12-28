@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'), path=require('path'), assert=require('node:assert/strict');
 const ui=path.resolve(__dirname,'../app/src/main/assets/ui');
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'msedge'});
+ const browser=process.env.PITWALL_WEBKIT?await require('playwright').webkit.launch({headless:true}):await chromium.launch({headless:true,channel:'msedge'});
  try{
  const p=await browser.newPage({viewport:{width:427,height:949},hasTouch:true,isMobile:true});
  p.setDefaultTimeout(3200);
@@ -28,9 +28,9 @@ const ui=path.resolve(__dirname,'../app/src/main/assets/ui');
  await ev(()=>window.firstTick=setInterval(()=>feed[8]+=16,16));
  await p.locator('.SHIFT').tap();
  await p.locator('#quickLine').tap();
- assert.equal(await p.locator('#lineInput').inputValue(),'7600');
+ assert.equal(await p.locator('#lineInput').inputValue(),'8000');
  assert((await p.locator('.sheet').innerText()).includes('95%'));
- assert.deepEqual(await ev(()=>[6500,8000,9000,10010].map(defaultRedline)),[6175,7600,8550,9510]);
+ assert.deepEqual(await ev(()=>[6500,8000,9000,10010].map(defaultRedline)),[6500,8000,9000,10010]);
  assert(await ev(()=>[null,0,-1,NaN].every(x=>Number.isNaN(defaultRedline(x)))));
  await shot('default39');
  await p.fill('#lineInput','7100');await tap('+100');await shot('edit38');await tap('保存红线');
@@ -58,16 +58,16 @@ const ui=path.resolve(__dirname,'../app/src/main/assets/ui');
  await ev(()=>feed[1]=true);await p.waitForTimeout(100);assert(!await flash());
  await ev(()=>{feed[1]=false;clearInterval(tick)});await p.waitForTimeout(320);assert(!await flash());
  await ev(()=>{feed[8]++;feed[7]=2255});await p.waitForTimeout(80);assert(!await flash());
- assert.equal(await ev(()=>shiftTarget(frame[9])),7600);
- await ev(()=>{feed[9][2]=7599;window.defaultTick=setInterval(()=>feed[8]+=16,16)});
+ assert.equal(await ev(()=>shiftTarget(frame[9])),8000);
+ await ev(()=>{feed[9][2]=7999;window.defaultTick=setInterval(()=>feed[8]+=16,16)});
  await p.waitForTimeout(100);assert(!await flash());assert.deepEqual(await lamps(),[0,0,0]);
- assert.equal(await ev(()=>redStart(frame[9])),.95);
- await ev(()=>feed[9][2]=7600);await p.waitForSelector('.shift-flash',{state:'attached'});
+ assert.equal(await ev(()=>redStart(frame[9])),1);
+ await ev(()=>feed[9][2]=8000);await p.waitForSelector('.shift-flash',{state:'attached'});
  assert.deepEqual(await lamps(),[16,16,16]);await shot('threshold39');
  await ev(()=>{clearInterval(defaultTick);feed[7]=3781;feed[9][18]=-5});await p.waitForTimeout(90);
- assert.equal(await ev(()=>shiftTarget(frame[9])),7600);
+ assert.equal(await ev(()=>shiftTarget(frame[9])),8000);
  await ev(()=>{feed[9][18]=1;feed[2]=true});await p.waitForTimeout(90);
- assert.equal(await ev(()=>shiftTarget(frame[9])),7600);
+ assert.equal(await ev(()=>shiftTarget(frame[9])),8000);
  await ev(()=>{feed[2]=false;feed[9][2]=null;feed[8]++});await p.waitForTimeout(90);assert(!await flash());
  await tap('设置');await p.locator('#shiftToggle').tap();await tap('实时仪表');
  await ev(()=>{feed[9][2]=8000;feed[8]++});await p.waitForTimeout(70);assert(!await flash());
@@ -77,11 +77,11 @@ const ui=path.resolve(__dirname,'../app/src/main/assets/ui');
  assert.equal(await ev(()=>$('#list').scrollTop),0);
  await p.locator('.entry').first().tap();assert.equal(await p.locator('.charts .grade').first().innerText(),'S 795');
  await ev(()=>{goBack();go(2);chooseLine()});await p.fill('#lineInput','0');await tap('保存红线');
- assert.equal(await ev(()=>shiftTarget(frame[9])),7200);await tap('恢复默认');assert.equal(await ev(()=>shiftTarget(frame[9])),7600);
+ assert.equal(await ev(()=>shiftTarget(frame[9])),7200);await tap('恢复默认');assert.equal(await ev(()=>shiftTarget(frame[9])),8000);
  await ev(()=>chooseLine());await p.fill('#lineInput','6543');await p.setViewportSize({width:640,height:320});
  await p.waitForTimeout(220);assert.equal(await p.locator('#lineInput').inputValue(),'6543');await shot('lineWide38');
  assert(await ev(()=>document.querySelector('.sheet').scrollWidth<=document.querySelector('.sheet').clientWidth));
  assert.deepEqual(errors,[]);
- console.log('PASS default 95%, 7599/7600, redline save/reload, 7199/7200/7300, all 3 lights, toggle, pause, stale, switch car/game/demo, missing RPM, old/new grades, reset and landscape')
+ console.log('PASS default 100%, 7999/8000, redline save/reload, 7199/7200/7300, all 3 lights, toggle, pause, stale, switch car/game/demo, missing RPM, old/new grades, reset and landscape')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,4 +1,4 @@
-"""Sync the Android 2.9.6 dashboard. Use --private only for an isolated local build."""
+"""Sync the Android 2.10.1 dashboard. Use --private only for an isolated local build."""
 from pathlib import Path
 import shutil, math, json, gzip, struct, base64, sys
 dest=Path(__file__).resolve().parent/'Web'
@@ -31,9 +31,10 @@ copy('appearance.js',('url("background-\'+bg.id+\'")','url("\'+Pit.image("backgr
 copy('review.js',("r.image.src='aerial-'+r.lap[1]+'?v='+Date.now()","r.image.src=Pit.image('aerial',r.lap[1])"),
      ('function openReview(l,ref=null){','async function openReview(l,ref=null){\n const before=review;await Pit.load(l[0],ref&&ref[0]);if(tab!==1||review!==before)return;'),
      ("()=>{\n   if(!Pit.calibrate","async()=>{\n   await Pit.load(left[0],l[0]);if(review!==r)return;\n   if(!Pit.calibrate"))
-copy('app.js',('ANDROID　2.9.6','iOS　2.9.6'),
+copy('app.js',('ANDROID　2.10.1','iOS　2.10.1'),
     ("btn('接收端口　'", "(Pit.native?btn('接收端口　'"),
-    ("})+'<p>1　手机与 PC", "}) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+'<p>1　手机与 PC"),
+    ("})+(game>=7?", "}) : '<p>Safari 转发模式 · 端口 '+options.port+'，在转发器启动时修改。</p>')+(game>=7?"),
+    ("+'在 N4 插件填写上方手机 IP 和端口。'+", "+(Pit.native?'在 N4 插件填写上方手机 IP 和端口。':'在 N4 插件填 127.0.0.1，使用 Safari 转发器的 UDP 端口。')+"),
     ("把目标 IP 和端口填成上面的值。","把目标 IP 和端口填成上面的值。Safari 模式请填转发器电脑的地址。"),
     ('render();fitWindow();','render();fitWindow();Pit.start();'))
 copy('pit.css')

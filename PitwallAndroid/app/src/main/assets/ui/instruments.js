@@ -103,7 +103,7 @@ function wheelCard(c,x,y,w,h,i,a,flags,clear){
  text(c,wheels[i],x+w*.06,y+h*.14,f*.95,white,'left',w*.26);
  if(flags.temperature!==false)text(c,finite(t)?Math.round(t)+'°C':'— °C',x+w*.92,y+h*.145,f*1.34,tc,'right',w*.56);
  if(flags.wear!==false){
-  text(c,([-5,-6].includes(frame[9]?.[18])?'胎耗不支持':'剩余 '+pct(r[1])),x+w*.075,y+h*.36,f,muted,'left',w*.86);
+  text(c,(frame[9]?.[18]<=-5?'胎耗不支持':'剩余 '+pct(r[1])),x+w*.075,y+h*.36,f,muted,'left',w*.86);
   meter(c,x+w*.075,y+h*.47,w*.85,Math.max(2,h*.035),r[1],a)
  }
  if(flags.work!==false){
@@ -176,8 +176,9 @@ function timing({c,w,h,pad:p,accent:a,v,variant:t}){
 }
 function lights({c,w,h,v,variant:t,accent:a}){
  const r=signalFresh&&finite(v[2])?v[2]/shiftTarget(v):NaN,n=16;
+ const full=lastLightPercent/100;
  for(let i=0;i<n;i++){
-  let u=t===2?Math.min(i,n-1-i)/7:i/15,col=r>=1?red:r>=.57+.43*u&&u<1?(u>=.68?gold:a):'#ffffff18';
+  let u=t===2?Math.min(i,n-1-i)/7:i/15,col=r>=1?(flashOn?red:'#ffffff18'):r>=.57+(full-.57)*u?(u>=.68?gold:a):'#ffffff18';
   if(t===1){let s=Math.min(h*.82,w/n*.84);box(c,(i+.5)*w/n-s/2,(h-s)/2,s,s,col,s)}
   else box(c,i*w/n,h*.13,w/n-2,h*.74,col,2)
  }

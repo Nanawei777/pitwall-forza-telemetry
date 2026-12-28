@@ -1,0 +1,331 @@
+{
+  "Actions": [
+    {
+      "Icon": "gear.png",
+      "Name": "挡位 Gear",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "gear.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "挡位 Gear · Forza Dash UDP 24000",
+      "UUID": "com.sam.streamdock.forzaudp.gear"
+    },
+    {
+      "Icon": "speed.png",
+      "Name": "车速 Speed",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "speed.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "车速 Speed · Forza Dash UDP 24000",
+      "UUID": "com.sam.streamdock.forzaudp.speed"
+    },
+    {
+      "Icon": "rpm.png",
+      "Name": "转速 RPM",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "rpm.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "转速 RPM · Forza Dash UDP 24000",
+      "UUID": "com.sam.streamdock.forzaudp.rpm"
+    },
+    {
+      "Icon": "shiftbar.png",
+      "Name": "全宽换挡灯",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "shiftbar.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad",
+        "Card",
+        "SecondaryScreen"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "全宽换挡灯 · Forza UDP",
+      "UUID": "com.sam.streamdock.forzaudp.shiftbar",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "shift1.png",
+      "Name": "换挡灯 1/4",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "shift1.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Knob",
+        "SecondaryScreen"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "换挡灯 1/4 · Forza UDP",
+      "UUID": "com.sam.streamdock.forzaudp.shift1",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "shift2.png",
+      "Name": "换挡灯 2/4",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "shift2.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Knob",
+        "SecondaryScreen"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "换挡灯 2/4 · Forza UDP",
+      "UUID": "com.sam.streamdock.forzaudp.shift2",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "shift3.png",
+      "Name": "换挡灯 3/4",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "shift3.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Knob",
+        "SecondaryScreen"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "换挡灯 3/4 · Forza UDP",
+      "UUID": "com.sam.streamdock.forzaudp.shift3",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "shift4.png",
+      "Name": "换挡灯 4/4",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "shift4.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Knob",
+        "SecondaryScreen"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "换挡灯 4/4 · Forza UDP",
+      "UUID": "com.sam.streamdock.forzaudp.shift4",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "currentlap.png",
+      "Name": "当前圈速",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "currentlap.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "当前圈速 · Forza UDP",
+      "UUID": "com.sam.streamdock.forzaudp.currentlap"
+    },
+    {
+      "Icon": "bestlap.png",
+      "Name": "最快圈速",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "bestlap.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "最快圈速 · Forza UDP",
+      "UUID": "com.sam.streamdock.forzaudp.bestlap"
+    },
+    {
+      "Icon": "lastlap.png",
+      "Name": "上一圈速",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "lastlap.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "上一圈速 · Forza UDP",
+      "UUID": "com.sam.streamdock.forzaudp.lastlap"
+    },
+    {
+      "Icon": "redline.png",
+      "Name": "共享红线旋钮",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "redline.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Knob",
+        "SecondaryScreen",
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "旋转调整共享红线；也可点击设置",
+      "UUID": "com.sam.streamdock.forzaudp.redline",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "tirefl.png",
+      "Name": "左前轮 · 胎温/磨损",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "tirefl.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "FL 胎温及剩余胎量",
+      "UUID": "com.sam.streamdock.forzaudp.tirefl",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "tirefr.png",
+      "Name": "右前轮 · 胎温/磨损",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "tirefr.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "FR 胎温及剩余胎量",
+      "UUID": "com.sam.streamdock.forzaudp.tirefr",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "tirerl.png",
+      "Name": "左后轮 · 胎温/磨损",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "tirerl.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "RL 胎温及剩余胎量",
+      "UUID": "com.sam.streamdock.forzaudp.tirerl",
+      "PropertyInspectorPath": "inspector.html"
+    },
+    {
+      "Icon": "tirerr.png",
+      "Name": "右后轮 · 胎温/磨损",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "tirerr.png",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "RR 胎温及剩余胎量",
+      "UUID": "com.sam.streamdock.forzaudp.tirerr",
+      "PropertyInspectorPath": "inspector.html"
+    }
+  ],
+  "SDKVersion": 3,
+  "Author": "Sam",
+  "Name": "Pitwall 多游戏赛车仪表",
+  "Icon": "gear.png",
+  "CodePathWin": "index.js",
+  "Description": "BeamNG.drive / AC EVO / 极限竞速 8 / 地平线 6 · N4 旋钮红线、手机同步、接收 MOZA 转发的 BeamNG 遥测",
+  "Category": "Pitwall 赛车仪表",
+  "CategoryIcon": "gear.png",
+  "Version": "0.8.4",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "3.10.188.226"
+  },
+  "Nodejs": {
+    "Version": "20"
+  }
+}

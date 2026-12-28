@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>Pitwall</title>
+<style>
+body{margin:12px;background:#25272b;color:#eee;font:13px 'Segoe UI','Microsoft YaHei',sans-serif}
+fieldset{border:1px solid #4b5059;padding:10px;margin:0 0 12px;border-radius:5px}
+legend{color:#73d9fc;font-weight:bold}label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}select,input:not([type=checkbox]){color:#eee;background:#343840;border:1px solid #727883;border-radius:3px;max-width:58%;padding:5px;box-sizing:border-box}p{color:#bac0ca;margin:6px 0;line-height:1.4}button{background:#3a5268;color:white;border:0;padding:7px 13px;border-radius:4px}output{display:block;color:#9edbc0;margin-top:9px}small{color:#bdc4cf}.warning{color:#f6c982}
+</style>
+<fieldset id="knob" hidden><legend>此位置的旋钮</legend>
+<label>旋转功能 <select id="turn"><option value="off">不操作</option><option value="redline">调红线转速</option><option value="brightness">调换挡灯亮度</option><option value="hotkey">发键盘快捷键</option></select></label>
+<label id="stepRow">每格变动 <select id="step"><option>50</option><option selected>100</option><option>200</option><option>500</option></select> RPM</label>
+<label id="ccwRow">左转快捷键 <input id="ccw" placeholder="例如 VOLUMEDOWN" maxlength="36"></label>
+<label id="cwRow">右转快捷键 <input id="cw" placeholder="例如 VOLUMEUP" maxlength="36"></label>
+<label>按下功能 <select id="press"><option value="off">不操作</option><option value="auto">恢复自动红线</option><option value="hotkey">发键盘快捷键</option></select></label>
+<label id="clickRow">按下快捷键 <input id="click" placeholder="例如 MUTE" maxlength="36"></label>
+<p>例：Ctrl+F5、Shift+P、PAGEUP、VOLUMEUP。快捷键发给 Windows 当前前台应用，媒体键由系统处理。</p>
+</fieldset>
+<fieldset><legend>Pitwall · 游戏与手机</legend>
+<label>数据来源<select id="source"><option value="auto">自动识别</option><option value="beam">BeamNG.drive</option><option value="evo">Assetto Corsa EVO</option><option value="forza">仅极限竞速</option></select></label>
+<label>BeamNG 接收端口<input id="beamPort" type="number" value="4451"></label>
+<p>BeamNG → Pit House 4450 → 本机 N4 4451。请在 Pit House 启用 UDP 转发至 127.0.0.1 的 4451 端口。</p>
+<label>OutGauge 备用上限<input type="number" id="beamMax" value="8000"></label>
+<label>BeamNG 红线 RPM<input type="number" id="beamLine" value="0"></label>
+<label>AC EVO 红线<input type="number" id="evoLine" value="0"></label>
+<p>0 表示自动。旋转设置 100% 红线，按下恢复当前车辆上限。最后一灯亮起时保留原色，达到红线才整排红闪。手动范围 1000–22000 RPM。</p>
+<label>手机 IPv4<input id="phoneIP" placeholder="留空关闭手机转发" maxlength="15"></label>
+<label>手机 UDP 端口<input id="phonePort" type="number" value="5300"></label>
+<label>手机跟随 N4 红线<input id="syncLine" type="checkbox" checked></label>
+<p>手机接收 BeamNG 和 EVO。安卓填手机局域网地址，Safari 转发版填 127.0.0.1。留空可关闭手机转发，不影响方向盘。</p>
+<button type="button" onclick="document.getElementById('apply').click()">应用设置</button>
+</fieldset>
+<fieldset><legend>MOZA Pit House · BeamNG / AC EVO</legend>
+<label>BeamNG 最后一灯 %<input id="beamPct" type="number" min="50" max="99" value="95"></label>
+<p>按 KS Pro 的最后一灯比例提示。旋钮不改变方向盘设置。N4 不向魔爪回传 BeamNG 数据。</p>
+<p>AC EVO 由 Pit House 原生读取。旋钮只同步 N4 和手机。</p>
+<button type="button" onclick="document.getElementById('apply').click()">应用设置</button>
+<output id="inputState"></output>
+</fieldset>
+
+<fieldset><legend>极限竞速 · 共享红线与 MOZA 转发</legend>
+<label>目标红线 RPM <input id="redline" type="number" min="0" max="22000" step="50" value="0"></label>
+<p>0 为自动，手动值 1000–22000。此红线只用于极限竞速。</p>
+<label>极限竞速最后一灯 % <input id="pithouse" type="number" min="50" max="99" value="95"></label>
+<label>极限竞速转发至 MOZA <input id="bridge" type="checkbox"></label>
+<label>原模式接收端口 <input id="passPort" type="number" min="1" max="65535" value="24000"></label>
+<label>转发模式接收端口 <input id="rawPort" type="number" min="1" max="65535" value="24010"></label>
+<label>极限竞速 8 的 MOZA 端口 <input id="forwardPort" type="number" min="1" max="65535" value="8000"></label>
+<label>地平线 6 的 MOZA 端口 <input id="horizonPort" type="number" min="1" max="65535" value="20066"></label>
+<p class="warning">转发模式：两个游戏都填 127.0.0.1 和「转发模式接收端口」。插件自动识别游戏，转发给各自的 MOZA 端口。不要让 Pit House 再转回接收端口。</p>
+<button type="button" id="apply" disabled>应用共享设置</button>
+<output id="status" aria-live="polite">正在连接 Stream Dock…</output>
+</fieldset>
+<fieldset id="tireSettings" hidden><legend>胎温变色阈值（所有轮胎，°C）</legend>
+<label>从蓝色到白色 <input id="tireCold" type="number" min="0" max="220" value="70"></label>
+<label>从白色到黄色 <input id="tireWarm" type="number" min="0" max="220" value="95"></label>
+<label>从黄色到红色 <input id="tireHot" type="number" min="0" max="220" value="110"></label>
+<p>默认是视觉提示，不是所有胎种的最佳温区。底部 LIFE 条显示剩余胎量，新胎 100%，越磨越短。地平线 6 不发送磨损，显示 LIFE --。</p>
+<button type="button" id="tireApply" disabled>应用胎温阈值</button>
+</fieldset>
+<script>
+const el=id=>document.getElementById(id);
+let socket,uuid,info={},local={};
+const labels={relay:'转发模式', pass:'原接收模式', port:'UDP 端口占用', error:'UDP 监听失败', idle:'等待动作进入场景',starting:'正在启用 UDP'};
+const send=body=>{if(socket?.readyState===1)socket.send(JSON.stringify(body))};
+const globals=payload=>send({event:'sendToPlugin',action:info.action,context:uuid,payload:{...payload,targetContext:info.context}});
+const extra=['source','beamPort','beamMax','beamLine','evoLine','phoneIP','phonePort','beamPct'];
+const tireFields=['tireCold','tireWarm','tireHot'];
+const fields=['turn','step','ccw','cw','press','click'];
+let fill=(s={})=>{
+  local={...s};
+  el('turn').value=local.turn||(/\.(shift1|redline)$/.test(info.action||'')?'redline':'off');
+  el('step').value=local.step||100;
+  el('press').value=local.press||'off';
+  ['ccw','cw','click'].forEach(id=>el(id).value=local[id]||'');visibility();
+};
+function visibility(){
+  el('press').disabled=el('turn').value==='redline';
+  if(el('press').disabled)el('press').value='auto';
+  el('stepRow').style.display=el('turn').value==='redline'?'flex':'none';
+  for(const id of ['ccwRow','cwRow'])el(id).style.display=el('turn').value==='hotkey'?'flex':'none';
+  el('clickRow').style.display=el('press').value==='hotkey'?'flex':'none';
+}
+fields.forEach(id=>el(id).addEventListener('change',()=>{
+  visibility();
+  for(const key of fields)local[key]=el(key).value;
+  send({event:'setSettings',context:uuid,payload:local});
+}));
+el('apply').onclick=()=>{
+  const rpm=Number(el('redline').value),percent=Number(el('pithouse').value);
+  if(!Number.isInteger(rpm)||(rpm!==0&&(rpm<1000||rpm>22000))||!Number.isInteger(percent)||percent<50||percent>99){
+    el('status').textContent='红线须为 0 或 1000–22000；阈值须为 50–99%。';return;
+  }
+  const ext=Object.fromEntries(extra.map(k=>[k,el(k).value.trim()]));ext.syncLine=el('syncLine').checked;
+  if(!Number.isInteger(+ext.beamPct)||+ext.beamPct<50||+ext.beamPct>99){el('inputState').textContent='BeamNG 最后一灯须为 50–99% 的整数。';return;}
+  for(const id of ['beamLine','evoLine','beamMax']){const n=+ext[id];if(!Number.isInteger(n)||!(id!=='beamMax'&&n===0||n>=1000&&n<=(id==='beamMax'?30000:22000))){el('status').textContent='检查两款游戏的转速设置。';return;}}
+  const portIds=['passPort','rawPort','forwardPort','horizonPort','beamPort','phonePort'];
+  const ports=Object.fromEntries(portIds.map(k=>[k,Number(el(k).value)]));
+  const bridge=el('bridge').checked;
+  if(portIds.some(k=>!Number.isInteger(ports[k])||ports[k]<1||ports[k]>65535)){
+    el('status').textContent='端口必须是 1–65535 的整数。';return;
+  }
+  if(bridge&&(ports.rawPort===ports.forwardPort||ports.rawPort===ports.horizonPort)){
+    el('status').textContent='接收端口和转发端口不能相同。';return;
+  }
+  globals({type:'global',config:{...ext,redline:rpm,pithouse:percent,bridge,...ports}});
+};
+el('tireApply').onclick=()=>{
+  const values=tireFields.map(k=>el(k).value.trim()===''?NaN:Number(el(k).value));
+  if(values.some(n=>!Number.isInteger(n)||n<0||n>220)||!(values[0]<values[1]&&values[1]<values[2])){
+    el('status').textContent='胎温阈值必须为 0–220°C 的整数，并从低到高排列。';return;
+  }
+  globals({type:'global',config:Object.fromEntries(tireFields.map((k,i)=>[k,values[i]]))});
+};
+function connectElgatoStreamDeckSocket(port,id,event,app,actionInfo){
+  uuid=id;
+  try{info=typeof actionInfo==='string'?JSON.parse(actionInfo):actionInfo||{};}catch{info={};}
+  el('knob').hidden=!/\.(shift[1-4]|redline)$/.test(info.action||'');
+  el('tireSettings').hidden=!/\.tire(fl|fr|rl|rr)$/.test(info.action||'');
+  fill(info.payload?.settings);
+  socket=new WebSocket('ws://127.0.0.1:'+Number(port));
+  socket.onopen=()=>{send({event,uuid});send({event:'getSettings',context:uuid});globals({type:'status'});el('apply').disabled=false;el('tireApply').disabled=false;};
+  socket.onmessage=e=>{
+    let d;try{d=JSON.parse(e.data);}catch{return;}
+    if(d.event==='didReceiveSettings')fill(d.payload?.settings);
+    if(d.event==='sendToPropertyInspector'&&d.payload?.config){
+      const g=d.payload.config;
+      const p=d.payload;
+      if(p.error){el('inputState').textContent=el('status').textContent=p.error;return;}
+      if(!p.sample){
+        for(const key of ['redline','pithouse','passPort','rawPort','forwardPort','horizonPort',...extra,...tireFields])if(g[key]!==undefined)el(key).value=g[key];
+        el('bridge').checked=g.bridge;el('syncLine').checked=g.syncLine;
+      }
+      const mode=(p.rxGame==='beam'?g.beamLine:p.rxGame==='evo'?g.evoLine:g.redline)?'手动':'自动';
+      const detail=p.rxGame?[p.validAgo>1500?'已暂停':p.rxBytes+' B',p.gameLimit?'游戏上限 '+Math.round(p.gameLimit):'无游戏上限',mode,p.shiftRpm?'原色全亮 '+p.fullRpm+' · 红闪 '+Math.ceil(p.shiftRpm)+' RPM':'等待红线'].join(' · '):'';
+      el('inputState').textContent=[...Object.values(p.inputs||{}),detail].filter(Boolean).join(' · ');
+      const game=({beam:'BeamNG.drive',evo:'AC EVO',fm:'极限竞速 8',fh6:'地平线 6'})[p.rxGame];
+      const out=p.rxGame==='fh6'?g.horizonPort:p.rxGame==='fm'?g.forwardPort:g.forwardPort+' / '+g.horizonPort;
+      const direct=['beam','evo'].includes(p.rxGame);
+      const route=p.rxGame==='beam'?'BeamNG → N4 '+g.beamPort:direct?'N4 直读':g.bridge?g.rawPort+' → '+out:String(g.passPort);
+      const rx=p.rxAgo===null||p.rxAgo===undefined?'未收到包':p.rxAgo>1500?'未收到新包（保留上一帧）':
+        !game?'收到不支持的格式（'+p.rxBytes+' B）':'正在收包：'+game+'（'+p.rxBytes+' B）';
+      el('status').textContent=(direct?'直连':labels[p.status]||'等待接收')+' · '+route+' · '+rx+
+        (p.engineMax?(p.rxGame==='beam'&&p.rxBytes!==1228?' · 备用上限 ':' · 游戏上限 ')+Math.round(p.engineMax)+' RPM':'')+(p.warning?' · '+p.warning:'');
+    }
+  };
+  socket.onclose=()=>{el('apply').disabled=true;el('tireApply').disabled=true;el('status').textContent='已断开；请重新打开设置。';};
+}
+const connectSocket=connectElgatoStreamDeckSocket;
+</script>
+</html>
